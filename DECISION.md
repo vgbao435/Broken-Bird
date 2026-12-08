@@ -64,8 +64,8 @@ Went wrong:  Zoo change my original grid. Also, Zoo Code did not follow the AGEN
 
 ### Entry 2 — <step 1>
 Prompt(s):   The grid that you copy is different from the original grid. In specific, in 10th row. The file Grid.java is strictly about the grid only: no java.awt or Swing imports in Grid. The animation or coloring should be done in GamePanel.java. Furthermore, please refer to AGENTS.md for how to write code and note.
-Result:      None, since this prompt is just asking for the project intepretation
-Verified by: The model's intepretation of the task
+Result:      ACCEPT
+Verified by: Running
 Went wrong:  Nothing
 
 ### Entry 1 — <step 0>
