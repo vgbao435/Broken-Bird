@@ -290,11 +290,25 @@ class GamePanel extends JPanel {
             case KeyEvent.VK_RIGHT:
                 player.moveRight();
                 break;
+            case KeyEvent.VK_S:
+                skipLevel();
+                break;
             default:
                 break;
         }
         checkTouch();
         checkCoins();
+    }
+
+    // Skip feature: pressing S advances from level 1 to 2 or from level 2 to 3.
+    // Level 3 is not skippable, so the key is ignored there. buildWorld() rebuilds
+    // a fresh world for the new level and the running timers pick it up
+    // automatically because they read the current fields each tick.
+    private void skipLevel() {
+        if (currentLevel < 3) {
+            currentLevel++;
+            buildWorld();
+        }
     }
 
     // Method to add sprites to the game panel
