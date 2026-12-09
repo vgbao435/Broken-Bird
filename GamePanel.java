@@ -18,6 +18,9 @@ class GamePanel extends JPanel {
     // Pixel size of a single grid cell
     public static final int CELL_SIZE = 40;
 
+    // Milliseconds between each wanderer step (controls its walking pace)
+    private static final int WANDERER_STEP_DELAY = 250;
+
     // Placeholder colors for each kind of cell
     private static final Color WALL_COLOR = Color.decode("#3a3a3a");
     private static final Color FLOOR_COLOR = Color.decode("#8a7a5c");
@@ -35,6 +38,9 @@ class GamePanel extends JPanel {
     // The player moving on the grid
     private final Player player;
 
+    // The wanderer moving on the grid
+    private final Wanderer wanderer;
+
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
@@ -42,6 +48,7 @@ class GamePanel extends JPanel {
         sprites = new ArrayList<>();
         grid = new Grid();
         player = new Player(grid);
+        wanderer = new Wanderer(grid);
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE,
@@ -58,6 +65,12 @@ class GamePanel extends JPanel {
         // Sets a basic time that calls repaint on a set interval
         new Timer(64, e -> {
             repaint();
+        }).start();
+
+        // Moves the wanderer on its own pace, independent of the player's input.
+        // A slower interval keeps it from racing across the maze every frame.
+        new Timer(WANDERER_STEP_DELAY, e -> {
+            wanderer.step();
         }).start();
     }
 
@@ -97,7 +110,8 @@ class GamePanel extends JPanel {
         for (Sprite s : sprites) {
             s.draw((Graphics2D) g, s.getX(), s.getY(), getWidth(), getHeight());
         }
-        // Draw the player on top of everything
+        // Draw the wanderer and player on top of everything
+        drawWanderer((Graphics2D) g);
         drawPlayer((Graphics2D) g);
     }
 
@@ -107,6 +121,15 @@ class GamePanel extends JPanel {
         int px = player.getCol() * CELL_SIZE + offset;
         int py = player.getRow() * CELL_SIZE + offset;
         g.setColor(PLAYER_COLOR);
+        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+    }
+
+    // Draws the wanderer as a 30x30 square centered within its grid cell
+    private void drawWanderer(Graphics2D g) {
+        int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
+        int px = wanderer.getCol() * CELL_SIZE + offset;
+        int py = wanderer.getRow() * CELL_SIZE + offset;
+        g.setColor(WANDERER_COLOR);
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 

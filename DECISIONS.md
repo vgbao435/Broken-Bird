@@ -81,15 +81,28 @@ Result:      ACCEPT
 Verified by: Running the code to see the outcome.
 Went wrong:  There's a minor error: wrong author and the date despite described in AGENTS.md, but I change it by myself.
 
-### Entry 2 — <step 3>
-Prompt(s):   Create a new Player.java class. Coloring and interaction should be written inn GamePanel.java class as discussed before, no coloring or interaction in Player.java class. Some of the behaviour by Player.java class:
-1. the Player is controlled by four keys: UP, RIGHT, LEFT and DOWN. Each arrows denote the next direction that the player will go, unless it is blocked by the wall "#". The player moves one cell per pressed. If there's a wall, do nothing, don't crash, don't report error.
-2. For now, the Player will be described by a cell 30 x 30 pixel, and the place that the player start in denoted by "P" in the map. Change the place the player start now as a floor.
-3. To check, I will run and press arrow to test
-Result:      ACCEPT
-Verified by: Running the code to see the outcome.
-Went wrong:  There's a minor error: wrong author and the date despite described in AGENTS.md, but I change it by myself.
+### Entry 1 — <step 4>
+Prompt(s):   Refer to AGENTS.md for the brief description about the project and how to write the code
 
+For the first level and the second level, we will use the same grid, and the same grid logic. However, for each of the levels of the first two, we only need two: the player and the wanderer/the monster. The third level will feature both of them.
+For now, we will focus on level one and use the current grid we’ve been using.
+Create a Wanderer.java file that features the wandered (no swing or awt used, all those should be implemented in GamePanel.java). The wanderer have some fundamental rule as followed:
+    - It goes in a random direction. That does not mean it just changes its direction every 1 millisecond, but more like this: it goes in a certain direction until it meets the wall. If it hits the wall, I choose one of the existing directions to continue, including the direction it was initially going in.
+    - More rules will be introduced in later prompts.
+I will test this feature by running it.
+
+Result:      REJECT 
+Verified by: Reading the code
+Went wrong:  The Wanderer only move when the player press the key, which was not how I suppose it to be. The Wanderer should function independently, not dependent on the player's interaction.
+
+### Entry 2 — <step 4>
+Prompt(s):   It goes in a random direction. That does not mean it just changes its direction every 1 millisecond, but more like this: it goes in a certain direction until it meets the wall. If it hits the wall, I choose one of the existing directions to continue, including the direction it was initially going in.
+
+When I say this, what I meant is that the wanderer should not move instantly, like too fast. But what I also meant is that the Wanderer moves independently, it should not be dependent on whether the player press the key or not
+
+Result:      ACCEPT 
+Verified by: Reading the code
+Went wrong:  The time interval that the wanderer should wait is very small (only 10ms), but that's a minor fix.
 
 
 
