@@ -51,6 +51,12 @@ class Wanderer {
     // (its row and column up to the first wall in each direction).
     private final boolean[][] vision;
 
+    // Minimum interval, in milliseconds, between two consecutive shots
+    private static final long FIRE_INTERVAL_MS = 5000;
+
+    // Wall-clock time (ms) of the most recent shot; 0 means never fired yet
+    private long lastShotAt = 0;
+
     /**
      * Creates a wanderer on the given grid, locating the 'W' start cell and
      * converting it to floor.
@@ -169,5 +175,32 @@ class Wanderer {
             return false;
         }
         return vision[r][c];
+    }
+
+    /**
+     * Attempts to fire a bullet at the player. A bullet is created only when
+     * the player is inside the wanderer's current span of vision AND at least
+     * {@value #FIRE_INTERVAL_MS} milliseconds have elapsed since the previous
+     * shot. The bullet travels in the direction the player was seen; because
+     * the vision runs along a single row or column, that direction is purely
+     * horizontal or vertical. Firing never changes the wanderer's own random
+     * movement.
+     *
+     * @param playerRow the player's current row
+     * @param playerCol the player's current column
+     * @return a new Bullet aimed at the player, or null if no shot was fired
+     */
+    public Bullet maybeFire(int playerRow, int playerCol) {
+        if (!isInVision(playerRow, playerCol)) {
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        if (lastShotAt != 0 && now - lastShotAt < FIRE_INTERVAL_MS) {
+            return null;
+        }
+        lastShotAt = now;
+        int dr = Integer.signum(playerRow - row);
+        int dc = Integer.signum(playerCol - col);
+        return new Bullet(grid, row, col, dr, dc);
     }
 }

@@ -21,6 +21,13 @@ class GamePanel extends JPanel {
     // Milliseconds between each wanderer step (controls its walking pace)
     private static final int WANDERER_STEP_DELAY = 250;
 
+    // Milliseconds between each bullet step (one cell of travel per step)
+    private static final int BULLET_STEP_DELAY = 120;
+
+    // Milliseconds between each attempt by the wanderer to fire. The wanderer
+    // still enforces its own minimum 5s interval between real shots.
+    private static final int FIRE_CHECK_DELAY = 200;
+
     // Placeholder colors for each kind of cell
     private static final Color WALL_COLOR = Color.decode("#3a3a3a");
     private static final Color FLOOR_COLOR = Color.decode("#8a7a5c");
@@ -30,6 +37,8 @@ class GamePanel extends JPanel {
     private static final Color DOOR_COLOR = Color.decode("#f1c40f");
     // Color for a floor cell currently inside the wanderer's span of vision
     private static final Color VISION_COLOR = Color.decode("#5c7a8a");
+    // Color for a bullet
+    private static final Color BULLET_COLOR = Color.decode("#ecf0f1");
 
     // A list that contains the sprites to be animated
     private final ArrayList<Sprite> sprites;
@@ -43,6 +52,9 @@ class GamePanel extends JPanel {
     // The wanderer moving on the grid
     private final Wanderer wanderer;
 
+    // The live bullets currently traveling across the grid
+    private final ArrayList<Bullet> bullets;
+
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
@@ -51,6 +63,7 @@ class GamePanel extends JPanel {
         grid = new Grid();
         player = new Player(grid);
         wanderer = new Wanderer(grid);
+        bullets = new ArrayList<>();
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE,
@@ -73,7 +86,40 @@ class GamePanel extends JPanel {
         // A slower interval keeps it from racing across the maze every frame.
         new Timer(WANDERER_STEP_DELAY, e -> {
             wanderer.step();
+            checkTouch();
         }).start();
+
+        // The wanderer periodically tries to fire at the player when the player
+        // is inside its span of vision (subject to its own 5s minimum interval).
+        new Timer(FIRE_CHECK_DELAY, e -> {
+            Bullet b = wanderer.maybeFire(player.getRow(), player.getCol());
+            if (b != null) {
+                bullets.add(b);
+            }
+        }).start();
+
+        // Advances every bullet one cell per tick (delay = BULLET_STEP_DELAY),
+        // then removes bullets that touched a wall or hit the player.
+        new Timer(BULLET_STEP_DELAY, e -> {
+            for (Bullet b : bullets) {
+                b.step();
+                if (b.isAlive() && b.getRow() == player.getRow()
+                        && b.getCol() == player.getCol()) {
+                    player.hitByBullet();
+                    b.kill();
+                }
+            }
+            bullets.removeIf(b -> !b.isAlive());
+        }).start();
+    }
+
+    // If the player is standing on the same cell as the wanderer, the touch
+    // instantly drops the player's health to 0.
+    private void checkTouch() {
+        if (player.getRow() == wanderer.getRow()
+                && player.getCol() == wanderer.getCol()) {
+            player.touchWanderer();
+        }
     }
 
     // Translates an arrow key code into the matching player move
@@ -94,6 +140,7 @@ class GamePanel extends JPanel {
             default:
                 break;
         }
+        checkTouch();
     }
 
     // Method to add sprites to the game panel
@@ -112,9 +159,21 @@ class GamePanel extends JPanel {
         for (Sprite s : sprites) {
             s.draw((Graphics2D) g, s.getX(), s.getY(), getWidth(), getHeight());
         }
-        // Draw the wanderer and player on top of everything
+        // Draw bullets, then the wanderer and player on top of everything
+        drawBullets((Graphics2D) g);
         drawWanderer((Graphics2D) g);
         drawPlayer((Graphics2D) g);
+    }
+
+    // Draws each live bullet as a 6x6 square centered within its grid cell
+    private void drawBullets(Graphics2D g) {
+        int offset = (CELL_SIZE - Bullet.SIZE) / 2;
+        g.setColor(BULLET_COLOR);
+        for (Bullet b : bullets) {
+            int px = b.getCol() * CELL_SIZE + offset;
+            int py = b.getRow() * CELL_SIZE + offset;
+            g.fillRect(px, py, Bullet.SIZE, Bullet.SIZE);
+        }
     }
 
     // Draws the player as a 30x30 square centered within its grid cell

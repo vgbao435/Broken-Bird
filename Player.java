@@ -21,6 +21,9 @@ class Player {
     private int row;
     private int col;
 
+    // The player's health as a percentage (100 = full, 0 = down)
+    private int health = 100;
+
     /**
      * Creates a player on the given grid, locating the 'P' start cell and
      * converting it to floor.
@@ -105,5 +108,28 @@ class Player {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * @return the player's current health as a percentage (100 to 0)
+     */
+    public int getHealth() {
+        return health;
+    }
+
+    /**
+     * Applies the damage of a bullet hit: health drops by 10 percentage
+     * points, never below 0.
+     */
+    public void hitByBullet() {
+        health = Math.max(0, health - 10);
+    }
+
+    /**
+     * Applies the damage of touching the wanderer while moving: health
+     * immediately drops to 0.
+     */
+    public void touchWanderer() {
+        health = 0;
     }
 }
