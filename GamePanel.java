@@ -28,6 +28,8 @@ class GamePanel extends JPanel {
     private static final Color WANDERER_COLOR = Color.decode("#e67e22");
     private static final Color GUARD_COLOR = Color.decode("#e74c3c");
     private static final Color DOOR_COLOR = Color.decode("#f1c40f");
+    // Color for a floor cell currently inside the wanderer's span of vision
+    private static final Color VISION_COLOR = Color.decode("#5c7a8a");
 
     // A list that contains the sprites to be animated
     private final ArrayList<Sprite> sprites;
@@ -133,11 +135,17 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws every cell of the grid as a solid placeholder colored square
+    // Draws every cell of the grid as a solid placeholder colored square. Floor
+    // cells inside the wanderer's span of vision are tinted with VISION_COLOR so
+    // the visible cross is shown on the map.
     private void drawGrid(Graphics2D g) {
         for (int r = 0; r < grid.getRows(); r++) {
             for (int c = 0; c < grid.getCols(); c++) {
-                g.setColor(colorFor(grid.getCell(r, c)));
+                if (grid.getCell(r, c) == Grid.FLOOR && wanderer.isInVision(r, c)) {
+                    g.setColor(VISION_COLOR);
+                } else {
+                    g.setColor(colorFor(grid.getCell(r, c)));
+                }
                 g.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }

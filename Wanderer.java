@@ -1,3 +1,4 @@
+import java.util.Arrays;
 import java.util.Random;
 
 /**
@@ -13,11 +14,17 @@ import java.util.Random;
  * the four directions at random (the current direction is a valid choice) and
  * continues from there on the next step.
  * <p>
+ * Span of vision: when the wanderer stands at row y and column x, its vision
+ * covers every cell along column x and row y, in both directions, until the
+ * line of sight is blocked by a wall. The vision is recomputed each time the
+ * wanderer moves to a new cell. Other code (the bullet feature) reads it via
+ * {@link #isInVision(int, int)}; GamePanel only colors it.
+ * <p>
  * The starting position is the cell marked 'W' in the grid; that cell is
  * converted to floor ('.') so the start no longer occupies a special character.
  *
  * @author vu118
- * @version Dec 8, 2026
+ * @version Dec 9, 2026
  */
 class Wanderer {
 
@@ -40,6 +47,10 @@ class Wanderer {
     // The wanderer's current direction index (starts moving right)
     private int dir;
 
+    // The span of vision: true for every cell the wanderer can currently see
+    // (its row and column up to the first wall in each direction).
+    private final boolean[][] vision;
+
     /**
      * Creates a wanderer on the given grid, locating the 'W' start cell and
      * converting it to floor.
@@ -51,6 +62,7 @@ class Wanderer {
         this.row = 0;
         this.col = 0;
         this.dir = 3; // default: move right
+        this.vision = new boolean[grid.getRows()][grid.getCols()];
         // Find the 'W' start cell and turn it into floor
         outer: for (int r = 0; r < grid.getRows(); r++) {
             for (int c = 0; c < grid.getCols(); c++) {
@@ -62,6 +74,8 @@ class Wanderer {
                 }
             }
         }
+        // Seed the initial span of vision from the start cell
+        computeVision();
     }
 
     /**
@@ -80,6 +94,8 @@ class Wanderer {
         if (!isBlocked(nextRow, nextCol)) {
             row = nextRow;
             col = nextCol;
+            // The wanderer entered a new cell, so its span of vision shifts with it
+            computeVision();
         }
     }
 
@@ -108,5 +124,50 @@ class Wanderer {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * Recomputes the span of vision from the wanderer's current cell. The vision
+     * covers every open cell along the current row and the current column, in
+     * both directions, until the line of sight is blocked by a wall. The blocking
+     * wall itself is not visible; the wanderer's own cell is. Clears the whole
+     * array first so stale cells from the previous position are forgotten.
+     */
+    private void computeVision() {
+        // Forget the previous span, then redraw the cross centered on this cell
+        for (boolean[] r : vision) {
+            Arrays.fill(r, false);
+        }
+        vision[row][col] = true;
+        // Scan up then down along the current column
+        for (int r = row - 1; r >= 0 && !isBlocked(r, col); r--) {
+            vision[r][col] = true;
+        }
+        for (int r = row + 1; r < grid.getRows() && !isBlocked(r, col); r++) {
+            vision[r][col] = true;
+        }
+        // Scan left then right along the current row
+        for (int c = col - 1; c >= 0 && !isBlocked(row, c); c--) {
+            vision[row][c] = true;
+        }
+        for (int c = col + 1; c < grid.getCols() && !isBlocked(row, c); c++) {
+            vision[row][c] = true;
+        }
+    }
+
+    /**
+     * Reports whether the given cell lies within the wanderer's current span of
+     * vision. Used to color the vision in GamePanel and, later, to decide when to
+     * fire a bullet at the player.
+     *
+     * @param r the row index to test
+     * @param c the column index to test
+     * @return true if the cell is visible to the wanderer right now
+     */
+    public boolean isInVision(int r, int c) {
+        if (r < 0 || r >= grid.getRows() || c < 0 || c >= grid.getCols()) {
+            return false;
+        }
+        return vision[r][c];
     }
 }
