@@ -1,5 +1,7 @@
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 
 /**
@@ -8,8 +10,8 @@ import java.util.ArrayList;
  * Constructor sets background color, initializes the sprite array, and starts
  * an animation timer
  *
- * @author Purdue CS
- * @version April 10, 2026
+ * @author vu118
+ * @version Dec 8, 2026
  */
 
 class GamePanel extends JPanel {
@@ -30,18 +32,53 @@ class GamePanel extends JPanel {
     // The maze grid drawn behind the sprites
     private final Grid grid;
 
+    // The player moving on the grid
+    private final Player player;
+
+    // Pixel size of the player cell (smaller than a grid cell)
+    private static final int PLAYER_SIZE = 30;
+
     public GamePanel(Color color) {
         sprites = new ArrayList<>();
         grid = new Grid();
+        player = new Player(grid);
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE,
                 grid.getRows() * CELL_SIZE));
 
+        // Route arrow-key presses to the player's move methods
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                handleKey(e.getKeyCode());
+            }
+        });
+
         // Sets a basic time that calls repaint on a set interval
         new Timer(64, e -> {
             repaint();
         }).start();
+    }
+
+    // Translates an arrow key code into the matching player move
+    private void handleKey(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.VK_UP:
+                player.moveUp();
+                break;
+            case KeyEvent.VK_DOWN:
+                player.moveDown();
+                break;
+            case KeyEvent.VK_LEFT:
+                player.moveLeft();
+                break;
+            case KeyEvent.VK_RIGHT:
+                player.moveRight();
+                break;
+            default:
+                break;
+        }
     }
 
     // Method to add sprites to the game panel
@@ -60,6 +97,17 @@ class GamePanel extends JPanel {
         for (Sprite s : sprites) {
             s.draw((Graphics2D) g, s.getX(), s.getY(), getWidth(), getHeight());
         }
+        // Draw the player on top of everything
+        drawPlayer((Graphics2D) g);
+    }
+
+    // Draws the player as a 30x30 square centered within its grid cell
+    private void drawPlayer(Graphics2D g) {
+        int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
+        int px = player.getCol() * CELL_SIZE + offset;
+        int py = player.getRow() * CELL_SIZE + offset;
+        g.setColor(PLAYER_COLOR);
+        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
     // Draws every cell of the grid as a solid placeholder colored square

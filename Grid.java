@@ -8,7 +8,7 @@
  * 'G' guard start, 'D' door. P, W, G, D do not have behavior yet.
  *
  * @author vu118
- * @version Dec 8
+ * @version Dec 8, 2026
  */
 class Grid {
 
@@ -64,5 +64,14 @@ class Grid {
      */
     public char getCell(int row, int col) {
         return cells[row][col];
+    }
+
+    /**
+     * @param row   the row index
+     * @param col   the column index
+     * @param value the character to store at the given cell
+     */
+    public void setCell(int row, int col, char value) {
+        cells[row][col] = value;
     }
 }

@@ -9,8 +9,8 @@ import java.io.IOException;
  * An example sprite class that reads from a PNG file and has a default
  * animation
  *
- * @author Purdue CS
- * @version April 10, 2026
+ * @author vu118
+ * @version Dec 8, 2026
  */
 
 class PixelSprite implements Sprite {

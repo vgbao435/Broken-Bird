@@ -1,0 +1,109 @@
+/**
+ * Player class
+ * Pure data model for the player sprite. Tracks the player's current cell
+ * (row, col) on the Grid and exposes movement behavior. It has no dependency
+ * on java.awt or Swing: all coloring and key interaction live in GamePanel.
+ * <p>
+ * The player moves one cell at a time in a given direction, but a move into a
+ * wall cell ('#') is simply ignored (no crash, no error). The starting position
+ * is the cell marked 'P' in the grid; that cell is converted to floor ('.') so
+ * the player start no longer occupies a special map character.
+ *
+ * @author vu118
+ * @version Dec 8, 2026
+ */
+class Player {
+
+    // The maze the player moves on (used for wall lookups)
+    private final Grid grid;
+
+    // The player's current grid coordinates
+    private int row;
+    private int col;
+
+    /**
+     * Creates a player on the given grid, locating the 'P' start cell and
+     * converting it to floor.
+     *
+     * @param grid the maze grid the player inhabits
+     */
+    public Player(Grid grid) {
+        this.grid = grid;
+        this.row = 0;
+        this.col = 0;
+        // Find the 'P' start cell and turn it into floor
+        outer: for (int r = 0; r < grid.getRows(); r++) {
+            for (int c = 0; c < grid.getCols(); c++) {
+                if (grid.getCell(r, c) == Grid.PLAYER) {
+                    this.row = r;
+                    this.col = c;
+                    grid.setCell(r, c, Grid.FLOOR);
+                    break outer;
+                }
+            }
+        }
+    }
+
+    /**
+     * Moves the player up one cell unless blocked by a wall.
+     */
+    public void moveUp() {
+        move(row - 1, col);
+    }
+
+    /**
+     * Moves the player down one cell unless blocked by a wall.
+     */
+    public void moveDown() {
+        move(row + 1, col);
+    }
+
+    /**
+     * Moves the player left one cell unless blocked by a wall.
+     */
+    public void moveLeft() {
+        move(row, col - 1);
+    }
+
+    /**
+     * Moves the player right one cell unless blocked by a wall.
+     */
+    public void moveRight() {
+        move(row, col + 1);
+    }
+
+    /**
+     * Attempts to move the player to the given cell. If that cell is a wall,
+     * the move is ignored and the player stays put.
+     *
+     * @param newRow the destination row
+     * @param newCol the destination column
+     */
+    private void move(int newRow, int newCol) {
+        // Bounds guard: the maze is fully walled, so this only protects against
+        // an out-of-range map; never crash on a blocked move.
+        if (newRow < 0 || newRow >= grid.getRows()
+                || newCol < 0 || newCol >= grid.getCols()) {
+            return;
+        }
+        if (grid.getCell(newRow, newCol) == Grid.WALL) {
+            return;
+        }
+        this.row = newRow;
+        this.col = newCol;
+    }
+
+    /**
+     * @return the player's current row on the grid
+     */
+    public int getRow() {
+        return row;
+    }
+
+    /**
+     * @return the player's current column on the grid
+     */
+    public int getCol() {
+        return col;
+    }
+}

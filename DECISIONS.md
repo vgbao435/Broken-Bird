@@ -1,3 +1,7 @@
+Name: Gia Bao Vu
+
+Twist: Record the time (in seconds) of the play and shows the top ten score with names of the play. This twist will sort the time play behind the scene and change the attitude of the player toward the game, creating a competitive atmosphere and encourages player to strive to get in the top ten. Rules to for the top time: times sorted fastest first, ties broken by name, only the top 10 kept, skipped runs not recorded (which means if the game is skipped and not complete, the game will not record the time).
+
 ## Decomposition
 
 | # | Step | Oracle |
@@ -28,13 +32,13 @@
 | Animation | The first hunter will fall down when it's killed (only in level 3); the hunters and the player change their direction to their moving direction (left-right only) |
 | Twist | In the right hand side of the game, a table shows the 10 best runs recorded as soon as level 3 starts. A timer shows your current run time in level 3. A text will pop up when you finish the game without skipping level 3 (skipping level 1 and level 2 does not affect your run time in level 3) and asks for your name. If your time made it to the top 10, the table will update. The recorded time only reflects your performance in level 3. |
 
-### Entry 1 — <step 0>
+### Entry 1 — <step 1>
 Prompt(s):   Read this project and explain how the pieces fit together: what does each class do, and what happens, step by step, when the program starts?
-Result:      None, since this prompt is just asking for the project intepretation
+Result:      ACCEPT
 Verified by: The model's intepretation of the task
 Went wrong:  Nothing
 
-### Entry 1 — <step 1>
+### Entry 2 — <step 1>
 Prompt(s):   Create a new file Grid.java that doesn't contain Swing then GamePanel will draw that grid. In specific, this is the map of the grid
 
 "##########",
@@ -59,29 +63,33 @@ All the files should be maid in the top folder, only change the file that is nec
 I will run Main.java to check the maze
 
 Result:      REJECT
-Verified by: Eyes
-Went wrong:  Zoo change my original grid. Also, Zoo Code did not follow the AGENTS.md contract regarding the note; my prompt did not verify enough what I meant it to do.
+Verified by: Reading the code and find the differences.
+Went wrong:  Zoo change my original design of the grid. Also, Zoo did not follow the AGENTS.md contract regarding the note; my prompt did not specify enough what I meant it to do.
 
-### Entry 2 — <step 1>
-Prompt(s):   The grid that you copy is different from the original grid. In specific, in 10th row. The file Grid.java is strictly about the grid only: no java.awt or Swing imports in Grid. The animation or coloring should be done in GamePanel.java. Furthermore, please refer to AGENTS.md for how to write code and note.
+### Entry 3 — <step 1>
+Prompt(s):   The grid that you copy is different from the original grid. In specific, in 10th row. The file Grid.java is strictly about the grid only: no java.awt or Swing imports in Grid. The  coloring should be done in GamePanel.java. Furthermore, please refer to AGENTS.md for how to write code and note.
 Result:      ACCEPT
-Verified by: Running
-Went wrong:  Nothing
+Verified by: Running the code to see the outcome.
+Went wrong:  Nothing.
 
-### Entry 1 — <step 0>
-Prompt(s):   Read this project and explain how the pieces fit together: what does each class do, and what happens, step by step, when the program starts?
-Result:      None, since this prompt is just asking for the project intepretation
-Verified by: The model's intepretation of the task
-Went wrong:  Nothing
+### Entry 1 — <step 2 + 3>
+Prompt(s):   Create a new Player.java class. Coloring and interaction should be written inn GamePanel.java class as discussed before, no coloring or interaction in Player.java class. Some of the behaviour by Player.java class:
+1. the Player is controlled by four keys: UP, RIGHT, LEFT and DOWN. Each arrows denote the next direction that the player will go, unless it is blocked by the wall "#". The player moves one cell per pressed. If there's a wall, do nothing, don't crash, don't report error.
+2. For now, the Player will be described by a cell 30 x 30 pixel, and the place that the player start in denoted by "P" in the map. Change the place the player start now as a floor.
+3. To check, I will run and press arrow to test
+Result:      ACCEPT
+Verified by: Running the code to see the outcome.
+Went wrong:  There's a minor error: wrong author and the date despite described in AGENTS.md, but I change it by myself.
 
-### Entry 1 — <step 0>
-Prompt(s):   Read this project and explain how the pieces fit together: what does each class do, and what happens, step by step, when the program starts?
-Result:      None, since this prompt is just asking for the project intepretation
-Verified by: The model's intepretation of the task
-Went wrong:  Nothing
+### Entry 2 — <step 3>
+Prompt(s):   Create a new Player.java class. Coloring and interaction should be written inn GamePanel.java class as discussed before, no coloring or interaction in Player.java class. Some of the behaviour by Player.java class:
+1. the Player is controlled by four keys: UP, RIGHT, LEFT and DOWN. Each arrows denote the next direction that the player will go, unless it is blocked by the wall "#". The player moves one cell per pressed. If there's a wall, do nothing, don't crash, don't report error.
+2. For now, the Player will be described by a cell 30 x 30 pixel, and the place that the player start in denoted by "P" in the map. Change the place the player start now as a floor.
+3. To check, I will run and press arrow to test
+Result:      ACCEPT
+Verified by: Running the code to see the outcome.
+Went wrong:  There's a minor error: wrong author and the date despite described in AGENTS.md, but I change it by myself.
 
-### Entry 1 — <step 0>
-Prompt(s):   Read this project and explain how the pieces fit together: what does each class do, and what happens, step by step, when the program starts?
-Result:      None, since this prompt is just asking for the project intepretation
-Verified by: The model's intepretation of the task
-Went wrong:  Nothing
+
+
+
