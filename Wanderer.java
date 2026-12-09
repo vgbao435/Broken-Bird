@@ -178,6 +178,30 @@ class Wanderer {
     }
 
     /**
+     * @return the minimum interval between two consecutive shots, in milliseconds
+     */
+    public long getFireIntervalMs() {
+        return FIRE_INTERVAL_MS;
+    }
+
+    /**
+     * Reports how much time is left, in milliseconds, before the wanderer may
+     * fire its next bullet. Used by the GUI to render the bullet revival bar.
+     * After a shot it returns the remaining cooldown (counting down from
+     * {@value #FIRE_INTERVAL_MS}); before the first shot (or once the cooldown
+     * has elapsed) it returns 0, meaning the bullet is ready.
+     *
+     * @return remaining cooldown in milliseconds (0 when ready to fire)
+     */
+    public long getBulletCooldownMs() {
+        if (lastShotAt == 0) {
+            return 0;
+        }
+        long remaining = FIRE_INTERVAL_MS - (System.currentTimeMillis() - lastShotAt);
+        return Math.max(0, remaining);
+    }
+
+    /**
      * Attempts to fire a bullet at the player. A bullet is created only when
      * the player is inside the wanderer's current span of vision AND at least
      * {@value #FIRE_INTERVAL_MS} milliseconds have elapsed since the previous

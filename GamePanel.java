@@ -40,6 +40,21 @@ class GamePanel extends JPanel {
     // Color for a bullet
     private static final Color BULLET_COLOR = Color.decode("#ecf0f1");
 
+    // Pixel width reserved to the right of the maze for the HUD (health bar and
+    // bullet revival bar). The maze itself still draws from x = 0, so the grid's
+    // pixel math is untouched.
+    private static final int HUD_WIDTH = 220;
+    // Inner padding of the HUD panel and the geometry of its progress bars
+    private static final int HUD_PAD = 16;
+    private static final int BAR_HEIGHT = 18;
+    private static final int BAR_GAP = 40;
+    // HUD colors
+    private static final Color HUD_BG_COLOR = Color.decode("#1e1e24");
+    private static final Color HUD_TEXT_COLOR = Color.decode("#ecf0f1");
+    private static final Color HUD_TRACK_COLOR = Color.decode("#4a4a52");
+    private static final Color HEALTH_COLOR = Color.decode("#2ecc71");
+    private static final Color REVIVAL_COLOR = Color.decode("#3498db");
+
     // A list that contains the sprites to be animated
     private final ArrayList<Sprite> sprites;
 
@@ -66,7 +81,7 @@ class GamePanel extends JPanel {
         bullets = new ArrayList<>();
         setFocusable(true);
         setBackground(color);
-        setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE,
+        setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE + HUD_WIDTH,
                 grid.getRows() * CELL_SIZE));
 
         // Route arrow-key presses to the player's move methods
@@ -173,6 +188,55 @@ class GamePanel extends JPanel {
         drawBullets((Graphics2D) g);
         drawWanderer((Graphics2D) g);
         drawPlayer((Graphics2D) g);
+        // Draw the HUD (health bar + bullet revival bar) in the right panel
+        drawHud((Graphics2D) g);
+    }
+
+    // Draws the right-hand HUD: a health progress bar and a bullet revival
+    // countdown bar. Both read live from the model, so the 64ms repaint timer
+    // keeps them refreshed (the revival value is shown to 0.1s precision).
+    private void drawHud(Graphics2D g) {
+        int x0 = grid.getCols() * CELL_SIZE;
+        int hudH = grid.getRows() * CELL_SIZE;
+        // Background panel to the right of the maze
+        g.setColor(HUD_BG_COLOR);
+        g.fillRect(x0, 0, HUD_WIDTH, hudH);
+
+        int barX = x0 + HUD_PAD;
+        int barW = HUD_WIDTH - 2 * HUD_PAD;
+        int y = HUD_PAD + 18;
+        g.setColor(HUD_TEXT_COLOR);
+        g.setFont(getFont().deriveFont(Font.BOLD, 14f));
+
+        // Health bar: filled in proportion to current health (out of 100)
+        int health = player.getHealth();
+        g.drawString("Health " + health + "/100", barX, y);
+        y += 14;
+        drawBar(g, barX, y, barW, BAR_HEIGHT, health / 100.0, HEALTH_COLOR);
+        y += BAR_HEIGHT + BAR_GAP;
+
+        // Bullet revival bar: full (5/5) right after a shot, counting down to 0
+        long total = wanderer.getFireIntervalMs();
+        long remaining = wanderer.getBulletCooldownMs();
+        double frac = total > 0 ? (double) remaining / total : 0.0;
+        String label = String.format("Bullet revival %.1f/%.1f s",
+                remaining / 1000.0, total / 1000.0);
+        g.setColor(HUD_TEXT_COLOR);
+        g.drawString(label, barX, y);
+        y += 14;
+        drawBar(g, barX, y, barW, BAR_HEIGHT, frac, REVIVAL_COLOR);
+    }
+
+    // Draws a rounded progress bar: a track filled by fillColor up to a fraction
+    // (clamped to [0,1]) of its width.
+    private void drawBar(Graphics2D g, int x, int y, int w, int h,
+            double frac, Color fillColor) {
+        g.setColor(HUD_TRACK_COLOR);
+        g.fillRoundRect(x, y, w, h, 6, 6);
+        double clamped = Math.max(0.0, Math.min(1.0, frac));
+        int fillW = (int) Math.round(w * clamped);
+        g.setColor(fillColor);
+        g.fillRoundRect(x, y, fillW, h, 6, 6);
     }
 
     // Draws each live bullet as a 6x6 square centered within its grid cell

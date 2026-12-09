@@ -124,10 +124,6 @@ Went wrong:  Nothing
 ### Entry 8 — <step 4>
 Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
 
-Modify the Wanderer.java file that features the wanderer (no swing or awt used, all those should be implemented in GamePanel.java). The wanderer have some fundamental rule as followed:
-It goes in a random direction. That does not mean it just changes its direction every 1 millisecond, but more like this: it goes in a certain direction until it meets the wall. If it hits the wall, I choose one of the existing directions to continue, including the direction it was initially going in. (already implemented, no need to change files to implement this)
-(to be implemented): A span of vision is defined by the following definition: When the wanderer is standing at column x and row y, its vision spans across column x and row y until its vision is blocked by the wall. In this game, its vision is important because there’s another feature that uses the span of vision. The span of vision should be updated every new time it moves to another cell. (already implemented, no need to change files to implement this)
-When the player steps into the span of vision, the wandered dodge a bullet at the player. The wanderer’s behaviour (its random movement) is not affected by this occasion. For this step, do not do anything about the bullet, we don’t need that yet. Instead, change the color of the grid to denote the vision span of the wandered. (already implemented, no need to change files to implement this)
 If the player is visible in the wanderer’s vision, then the bullet is shot in the direction that the player was seen, and disappears if it touches the wall. However, bullets are not shot constantly. Between the first and the second time (and so on) a bullet is shot from the wanderer, there should be at least an interval of 5 seconds.
 
 Modify in Player.java and the Wanderer.java file: Each person originally has 100% health. If it touches the Wanderer while moving, the health immediately drops to 0%. If the player is hit by the bullet, they drop their health by 10%.
@@ -147,10 +143,6 @@ Went wrong:  Zoo Code use health on the wanderer instead of the player
 ### Entry 8 — <step 4>
 Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
 
-Modify the Wanderer.java file that features the wanderer (no swing or awt used, all those should be implemented in GamePanel.java). The wanderer have some fundamental rule as followed:
-It goes in a random direction. That does not mean it just changes its direction every 1 millisecond, but more like this: it goes in a certain direction until it meets the wall. If it hits the wall, I choose one of the existing directions to continue, including the direction it was initially going in. (already implemented, no need to change files to implement this)
-(to be implemented): A span of vision is defined by the following definition: When the wanderer is standing at column x and row y, its vision spans across column x and row y until its vision is blocked by the wall. In this game, its vision is important because there’s another feature that uses the span of vision. The span of vision should be updated every new time it moves to another cell. (already implemented, no need to change files to implement this)
-When the player steps into the span of vision, the wandered dodge a bullet at the player. The wanderer’s behaviour (its random movement) is not affected by this occasion. For this step, do not do anything about the bullet, we don’t need that yet. Instead, change the color of the grid to denote the vision span of the wandered. (already implemented, no need to change files to implement this)
 If the player is visible in the wanderer’s vision, then the bullet is shot in the direction that the player was seen, and disappears if it touches the wall. However, bullets are not shot constantly. Between the first and the second time (and so on) a bullet is shot from the wanderer, there should be at least an interval of 5 seconds.
 
 Modify in Player.java and the Wanderer.java file: Each person originally has 100% health. If it touches the Wanderer while moving, the health immediately drops to 0%. If the player is hit by the bullet, they drop their health by 10%.
@@ -170,18 +162,6 @@ Went wrong:  Zoo Code use health on the wanderer instead of the player
 ### Entry 9 — <step 4>
 Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
 
-Modify the Wanderer.java file that features the wanderer (no swing or awt used, all those should be implemented in GamePanel.java). The wanderer have some fundamental rule as followed:
-It goes in a random direction. That does not mean it just changes its direction every 1 millisecond, but more like this: it goes in a certain direction until it meets the wall. If it hits the wall, I choose one of the existing directions to continue, including the direction it was initially going in. (already implemented, no need to change files to implement this)
-(to be implemented): A span of vision is defined by the following definition: When the wanderer is standing at column x and row y, its vision spans across column x and row y until its vision is blocked by the wall. In this game, its vision is important because there’s another feature that uses the span of vision. The span of vision should be updated every new time it moves to another cell. (already implemented, no need to change files to implement this)
-When the player steps into the span of vision, the wandered dodge a bullet at the player. The wanderer’s behaviour (its random movement) is not affected by this occasion. For this step, do not do anything about the bullet, we don’t need that yet. Instead, change the color of the grid to denote the vision span of the wandered. (already implemented, no need to change files to implement this)
-If the player is visible in the wanderer’s vision, then the bullet is shot in the direction that the player was seen, and disappears if it touches the wall. However, bullets are not shot constantly. Between the first and the second time (and so on) a bullet is shot from the wanderer, there should be at least an interval of 5 seconds. (already implemented, no need to change files to implement this)
-
-Modify in Player.java and the Wanderer.java file: Each person originally has 100% health. If it touches the Wanderer while moving, the health immediately drops to 0%. If the player is hit by the bullet, they drop their health by 10%. (already implemented, no need to change files to implement this)
-
-Create Bullet.java and modify Wanderer.java and Player.java: 
-Bullet behaviour: If the player is visible in the wanderer’s vision, then the bullet is shot.
-The bullet is 6 x 6 pixel (for now). (already implemented, no need to change files to implement this)
-
 For this step focus on two things:
 Display of health bar and bullet revival time in the GUI, please don’t do it yet. That will be for the later task. Rules on how the health should be displayed:
 The health bar is displayed like a progress bar. The initial default is 100/100 health. Whenever the player loses health, whether because of touching the wanderer or by bullet, decrease health accordingly in the progress bar.
@@ -194,7 +174,8 @@ Verified by: Eyes
 Went wrong:  This is one of my mistake, I forgot to delete the part that defer the task, so Zoo only do half of what I wanted. I checked the logic, it was correct, and will be for now be APPROVED. The next prompt will decide whether to approved or reject the whole thing by running, rather than speculation alone.
 
 ### Entry 10 — <step 4>
-Prompt(s):   For this step focus on two things:
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+For this step focus on two things:
 Display of health bar and bullet revival time in the GUI, please don’t do it yet. That will be for the later task. Rules on how the health should be displayed:
 The health bar is displayed like a progress bar. The initial default is 100/100 health. Whenever the player loses health, whether because of touching the wanderer or by bullet, decrease health accordingly in the progress bar.
 The bullet revival bar is by default 0 seconds. After each bullet is dodged, it will be 5/5 (full) and then updates the revival time every 0.1 seconds time step
