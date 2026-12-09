@@ -150,7 +150,7 @@ The bullet revival bar is by default 0 seconds. After each bullet is dodged, it 
 Lose condition: The player lose when health = 0; stop the program when health = 0;
 I will test this feature by running it with java Main.java.
 
-Result:      APPROVED
+Result:      ACCEPT
 Verified by: Eyes
 Went wrong:  This is one of my mistake, I forgot to delete the part that defer the task, so Zoo only do half of what I wanted. I checked the logic, it was correct, and will be for now be APPROVED. The next prompt will decide whether to approved or reject the whole thing by running, rather than speculation alone.
 
@@ -178,6 +178,32 @@ Win condition for player: Collect 5 planted coins. The coin is collected by play
 
 Result:      ACCEPT
 Verified by: Reading code and running
+Went wrong:  Nothing
+
+### Entry 12 — <step 6>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+Now we have fundamentally completed the logic for level 1. For level 2, the logic is roughly the same. However, we have a problem here: When the lose condition or win condition is reached, the program stops working. For one level, that’s fair, but for two or more levels, that means level 2 can never be reached. Our task will concentrate on resolving that problem.
+
+After the win or lose condition is reached, there will be a text pop up that asks the user whether they want to restart the level or not. For the circumstance of win condition, the pop up text will also ask whether the player wants to continue to the next level. The options should be in the form of buttons.
+
+Created Poison.java, Guard.java and Key.java without doing anything.
+
+Result:      ACCEPT
+Verified by: User
+Went wrong:  Nothing
+
+### Entry 13 — <step 7>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+Sometimes, the level is too hard, and in this game, level 1 and level 2 is skippable (level 3 is not skippable unless the player want to restart the game). In this game, to skip from level 1 to level 2, or from level 2 to level 3, the player will press key "S".
+
+Implement this in GamePanel.java and change other files if needed, but change at least at possible.
+
+I will use java Main.java to check this feature.
+
+Result:      ACCEPT
+Verified by: User
 Went wrong:  Nothing
 
 

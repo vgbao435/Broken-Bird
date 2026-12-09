@@ -11,7 +11,7 @@ import java.util.ArrayList;
  * an animation timer
  *
  * @author vu118
- * @version Dec 8, 2026
+ * @version Dec 9, 2026
  */
 
 class GamePanel extends JPanel {
@@ -62,34 +62,43 @@ class GamePanel extends JPanel {
     // A list that contains the sprites to be animated
     private final ArrayList<Sprite> sprites;
 
-    // The maze grid drawn behind the sprites
-    private final Grid grid;
+    // The Swing timers that drive the game. They are kept as fields so the panel
+    // can pause them while the end-of-level dialog is open and resume them after
+    // the world is rebuilt (restart or next level).
+    private final ArrayList<Timer> timers = new ArrayList<>();
+
+    // The maze grid drawn behind the sprites. Re-created on every level reset so
+    // the 'P' and 'W' start cells (and the planted coins) come back fresh.
+    private Grid grid;
 
     // The player moving on the grid
-    private final Player player;
+    private Player player;
 
     // The wanderer moving on the grid
-    private final Wanderer wanderer;
+    private Wanderer wanderer;
 
     // The live bullets currently traveling across the grid
-    private final ArrayList<Bullet> bullets;
+    private ArrayList<Bullet> bullets;
 
     // The planted coins for the level-one win condition (collect all to win)
-    private final ArrayList<Coin> coins;
+    private ArrayList<Coin> coins;
+
+    // The level currently being played (1 = first hunter / coins). Levels 1 and 2
+    // share the same maze grid, so advancing simply rebuilds the world and lets
+    // the level logic grow later.
+    private int currentLevel = 1;
+
+    // True while the end-of-level dialog is open, so the win/lose check only
+    // fires once even if several timers tick before the player answers.
+    private boolean endDialogOpen = false;
 
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
     public GamePanel(Color color) {
         sprites = new ArrayList<>();
-        grid = new Grid();
-        player = new Player(grid);
-        wanderer = new Wanderer(grid);
-        bullets = new ArrayList<>();
-        // Plant 5 coins at random cells (never on a wall, never on the cell the
-        // player originally started on) for the level-one win condition.
-        coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
-                COIN_COUNT);
+        // Build the first level's world (grid + player + wanderer + coins).
+        buildWorld();
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE + HUD_WIDTH,
@@ -103,30 +112,49 @@ class GamePanel extends JPanel {
             }
         });
 
-        // Sets a basic time that calls repaint on a set interval
-        new Timer(64, e -> {
-            repaint();
-        }).start();
+        startTimers();
+    }
+
+    // Creates a brand-new world for the current level: a fresh grid (so the 'P'
+    // and 'W' start markers are present again), the player and wanderer that
+    // locate themselves on it, an empty bullet list, and 5 newly planted coins.
+    private void buildWorld() {
+        grid = new Grid();
+        player = new Player(grid);
+        wanderer = new Wanderer(grid);
+        bullets = new ArrayList<>();
+        // Plant 5 coins at random cells (never on a wall, never on the cell the
+        // player originally started on) for the level-one win condition.
+        coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
+                COIN_COUNT);
+        endDialogOpen = false;
+    }
+
+    // Creates and starts the Swing timers that animate the game. Each timer
+    // reads the current player/wanderer/bullets fields when it fires, so a
+    // rebuilt world is picked up automatically after a restart.
+    private void startTimers() {
+        // Repaint loop
+        addTimer(new Timer(64, e -> repaint()));
 
         // Moves the wanderer on its own pace, independent of the player's input.
-        // A slower interval keeps it from racing across the maze every frame.
-        new Timer(WANDERER_STEP_DELAY, e -> {
+        addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
             wanderer.step();
             checkTouch();
-        }).start();
+        }));
 
         // The wanderer periodically tries to fire at the player when the player
         // is inside its span of vision (subject to its own 5s minimum interval).
-        new Timer(FIRE_CHECK_DELAY, e -> {
+        addTimer(new Timer(FIRE_CHECK_DELAY, e -> {
             Bullet b = wanderer.maybeFire(player.getRow(), player.getCol());
             if (b != null) {
                 bullets.add(b);
             }
-        }).start();
+        }));
 
-        // Advances every bullet one cell per tick (delay = BULLET_STEP_DELAY),
-        // then removes bullets that touched a wall or hit the player.
-        new Timer(BULLET_STEP_DELAY, e -> {
+        // Advances every bullet one cell per tick, then removes bullets that
+        // touched a wall or hit the player.
+        addTimer(new Timer(BULLET_STEP_DELAY, e -> {
             for (Bullet b : bullets) {
                 b.step();
                 if (b.isAlive() && b.getRow() == player.getRow()
@@ -137,7 +165,32 @@ class GamePanel extends JPanel {
                 }
             }
             bullets.removeIf(b -> !b.isAlive());
-        }).start();
+        }));
+
+        // The repaint timer keeps the window alive, so closing the window must
+        // exit; previously System.exit on win/lose ended the JVM, which is why
+        // level 2 could never be reached. Now we only stop timers per level.
+    }
+
+    // Registers and starts a timer so it can be stopped later when the level ends.
+    private void addTimer(Timer t) {
+        timers.add(t);
+        t.start();
+    }
+
+    // Pauses every running timer (used while the end-of-level dialog is open).
+    private void stopTimers() {
+        for (Timer t : timers) {
+            t.stop();
+        }
+    }
+
+    // Resumes every timer after the world has been rebuilt.
+    private void resumeTimers() {
+        for (Timer t : timers) {
+            t.start();
+        }
+        repaint();
     }
 
     // If the player is standing on the same cell as the wanderer, the touch
@@ -150,18 +203,19 @@ class GamePanel extends JPanel {
         }
     }
 
-    // Lose condition: the player loses when health reaches 0, so stop the whole
-    // program (the active Swing timers keep the JVM alive, hence System.exit).
+    // Lose condition: the player loses when health reaches 0. Instead of exiting
+    // the program (which prevented reaching later levels), pause the game and
+    // ask the player whether to restart this level.
     private void checkLose() {
         if (player.getHealth() <= 0) {
-            System.exit(0);
+            endLevel(false);
         }
     }
 
     // Win condition: the player collects a coin by stepping onto its cell. A
-    // coin disappears once picked up and counts only once (collect() flips a
-    // flag), so re-entering the same cell does not double-count. When every
-    // planted coin has been collected the player wins and the program ends.
+    // coin disappears once picked up and counts only once. When every planted
+    // coin has been collected the player wins; pause the game and offer to
+    // restart the level or continue to the next one.
     private void checkCoins() {
         int remaining = 0;
         for (Coin coin : coins) {
@@ -174,12 +228,55 @@ class GamePanel extends JPanel {
             }
         }
         if (remaining == 0) {
-            System.exit(0);
+            endLevel(true);
         }
+    }
+
+    // Handles the end of a level. Stops the timers, then shows a button popup.
+    // On a win the player can advance to the next level or replay this one; on a
+    // loss the only option is to replay. The world is rebuilt and the timers
+    // resumed so play can continue instead of the program terminating.
+    private void endLevel(boolean won) {
+        // Guard against re-entry while the dialog is already open.
+        if (endDialogOpen) {
+            return;
+        }
+        endDialogOpen = true;
+        stopTimers();
+
+        if (won) {
+            Object[] options = { "Continue to next level", "Restart level" };
+            int choice = JOptionPane.showOptionDialog(this,
+                    "You cleared level " + currentLevel + "!\n"
+                            + "Continue to the next level or restart it?",
+                    "Level " + currentLevel + " complete",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, options, options[0]);
+            if (choice == 0) {
+                currentLevel++;
+            }
+        } else {
+            Object[] options = { "Restart level" };
+            JOptionPane.showOptionDialog(this,
+                    "You failed level " + currentLevel + ".\n"
+                            + "Would you like to restart the level?",
+                    "Level " + currentLevel + " failed",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, options, options[0]);
+        }
+
+        // Rebuild the world (for the new or replayed level) and resume play.
+        buildWorld();
+        resumeTimers();
+        requestFocusInWindow();
     }
 
     // Translates an arrow key code into the matching player move
     private void handleKey(int keyCode) {
+        // Ignore movement input while the end-of-level dialog is open.
+        if (endDialogOpen) {
+            return;
+        }
         switch (keyCode) {
             case KeyEvent.VK_UP:
                 player.moveUp();
@@ -222,13 +319,13 @@ class GamePanel extends JPanel {
         drawCoins((Graphics2D) g);
         drawWanderer((Graphics2D) g);
         drawPlayer((Graphics2D) g);
-        // Draw the HUD (health bar + bullet revival bar) in the right panel
+        // Draw the HUD (level, health bar + bullet revival bar) in the right panel
         drawHud((Graphics2D) g);
     }
 
-    // Draws the right-hand HUD: a health progress bar and a bullet revival
-    // countdown bar. Both read live from the model, so the 64ms repaint timer
-    // keeps them refreshed (the revival value is shown to 0.1s precision).
+    // Draws the right-hand HUD: the current level, a health progress bar and a
+    // bullet revival countdown bar. All read live from the model, so the 64ms
+    // repaint timer keeps them refreshed.
     private void drawHud(Graphics2D g) {
         int x0 = grid.getCols() * CELL_SIZE;
         int hudH = grid.getRows() * CELL_SIZE;
@@ -241,6 +338,10 @@ class GamePanel extends JPanel {
         int y = HUD_PAD + 18;
         g.setColor(HUD_TEXT_COLOR);
         g.setFont(getFont().deriveFont(Font.BOLD, 14f));
+
+        // Current level indicator
+        g.drawString("Level " + currentLevel, barX, y);
+        y += BAR_GAP;
 
         // Health bar: filled in proportion to current health (out of 100)
         int health = player.getHealth();
