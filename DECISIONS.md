@@ -140,25 +140,6 @@ Result:      REJECT, modify prompts using comment, and then ACCEPT
 Verified by: Reading code and running
 Went wrong:  Zoo Code use health on the wanderer instead of the player
 
-### Entry 8 — <step 4>
-Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
-
-If the player is visible in the wanderer’s vision, then the bullet is shot in the direction that the player was seen, and disappears if it touches the wall. However, bullets are not shot constantly. Between the first and the second time (and so on) a bullet is shot from the wanderer, there should be at least an interval of 5 seconds.
-
-Modify in Player.java and the Wanderer.java file: Each person originally has 100% health. If it touches the Wanderer while moving, the health immediately drops to 0%. If the player is hit by the bullet, they drop their health by 10%.
-
-Create Bullet.java and modify Wanderer.java and Player.java: 
-Bullet behaviour: If the player is visible in the wanderer’s vision, then the bullet is shot.
-The bullet is 6 x 6 pixel (for now).
-
-For the display of health bar and bullet revival time in the GUI, please don’t do it yet. That will be for the later task.
-
-I will test this feature by running it with java Main.java.
-
-Result:      REJECT, modify prompts using comment, and then ACCEPT
-Verified by: Reading code and running
-Went wrong:  Zoo Code use health on the wanderer instead of the player
-
 ### Entry 9 — <step 4>
 Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
 
@@ -175,16 +156,29 @@ Went wrong:  This is one of my mistake, I forgot to delete the part that defer t
 
 ### Entry 10 — <step 4>
 Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
 For this step focus on two things:
-Display of health bar and bullet revival time in the GUI, please don’t do it yet. That will be for the later task. Rules on how the health should be displayed:
+Display of health bar and bullet revival time in the GUI. Rules on how the health should be displayed:
 The health bar is displayed like a progress bar. The initial default is 100/100 health. Whenever the player loses health, whether because of touching the wanderer or by bullet, decrease health accordingly in the progress bar.
 The bullet revival bar is by default 0 seconds. After each bullet is dodged, it will be 5/5 (full) and then updates the revival time every 0.1 seconds time step
 
 I will test this feature by running it with java Main.java.
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Reading code and running
+Went wrong:  Nothing
+
+### Entry 11 — <step 5>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+Created Coin.java (no awt owr Swing) that holds the logic of coins: 
+5 coins should be placed at random places that satisfy the following rule: the coin is not placed where the Player originally started, the coin is not placed where the wall is.
+The coin is a 10 x 10 pixel.
+Win condition for player: Collect 5 planted coins. The coin is collected by players going into the cell that contains the coin. End the program when either win condition or lose condition is achieved.
+
+Result:      ACCEPT
+Verified by: Reading code and running
+Went wrong:  Nothing
 
 
 

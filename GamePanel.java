@@ -39,6 +39,10 @@ class GamePanel extends JPanel {
     private static final Color VISION_COLOR = Color.decode("#5c7a8a");
     // Color for a bullet
     private static final Color BULLET_COLOR = Color.decode("#ecf0f1");
+    // Color for a coin
+    private static final Color COIN_COLOR = Color.decode("#f5c542");
+    // Number of coins to plant for the level-one win condition
+    private static final int COIN_COUNT = 5;
 
     // Pixel width reserved to the right of the maze for the HUD (health bar and
     // bullet revival bar). The maze itself still draws from x = 0, so the grid's
@@ -70,6 +74,9 @@ class GamePanel extends JPanel {
     // The live bullets currently traveling across the grid
     private final ArrayList<Bullet> bullets;
 
+    // The planted coins for the level-one win condition (collect all to win)
+    private final ArrayList<Coin> coins;
+
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
@@ -79,6 +86,10 @@ class GamePanel extends JPanel {
         player = new Player(grid);
         wanderer = new Wanderer(grid);
         bullets = new ArrayList<>();
+        // Plant 5 coins at random cells (never on a wall, never on the cell the
+        // player originally started on) for the level-one win condition.
+        coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
+                COIN_COUNT);
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE + HUD_WIDTH,
@@ -147,6 +158,26 @@ class GamePanel extends JPanel {
         }
     }
 
+    // Win condition: the player collects a coin by stepping onto its cell. A
+    // coin disappears once picked up and counts only once (collect() flips a
+    // flag), so re-entering the same cell does not double-count. When every
+    // planted coin has been collected the player wins and the program ends.
+    private void checkCoins() {
+        int remaining = 0;
+        for (Coin coin : coins) {
+            if (!coin.isCollected() && coin.getRow() == player.getRow()
+                    && coin.getCol() == player.getCol()) {
+                coin.collect();
+            }
+            if (!coin.isCollected()) {
+                remaining++;
+            }
+        }
+        if (remaining == 0) {
+            System.exit(0);
+        }
+    }
+
     // Translates an arrow key code into the matching player move
     private void handleKey(int keyCode) {
         switch (keyCode) {
@@ -166,6 +197,7 @@ class GamePanel extends JPanel {
                 break;
         }
         checkTouch();
+        checkCoins();
     }
 
     // Method to add sprites to the game panel
@@ -184,8 +216,10 @@ class GamePanel extends JPanel {
         for (Sprite s : sprites) {
             s.draw((Graphics2D) g, s.getX(), s.getY(), getWidth(), getHeight());
         }
-        // Draw bullets, then the wanderer and player on top of everything
+        // Draw bullets and uncollected coins, then the wanderer and player on
+        // top of everything
         drawBullets((Graphics2D) g);
+        drawCoins((Graphics2D) g);
         drawWanderer((Graphics2D) g);
         drawPlayer((Graphics2D) g);
         // Draw the HUD (health bar + bullet revival bar) in the right panel
@@ -247,6 +281,21 @@ class GamePanel extends JPanel {
             int px = b.getCol() * CELL_SIZE + offset;
             int py = b.getRow() * CELL_SIZE + offset;
             g.fillRect(px, py, Bullet.SIZE, Bullet.SIZE);
+        }
+    }
+
+    // Draws each uncollected coin as a 10x10 square centered within its grid
+    // cell. Collected coins are skipped, so they disappear once picked up.
+    private void drawCoins(Graphics2D g) {
+        int offset = (CELL_SIZE - Coin.SIZE) / 2;
+        g.setColor(COIN_COLOR);
+        for (Coin coin : coins) {
+            if (coin.isCollected()) {
+                continue;
+            }
+            int px = coin.getCol() * CELL_SIZE + offset;
+            int py = coin.getRow() * CELL_SIZE + offset;
+            g.fillRect(px, py, Coin.SIZE, Coin.SIZE);
         }
     }
 

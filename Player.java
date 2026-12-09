@@ -21,6 +21,11 @@ class Player {
     private int row;
     private int col;
 
+    // The cell the player originally started on (the 'P' cell), remembered so
+    // that coins are never planted there.
+    private final int startRow;
+    private final int startCol;
+
     // The player's health as a percentage (100 = full, 0 = down)
     private int health = 100;
 
@@ -45,6 +50,22 @@ class Player {
                 }
             }
         }
+        this.startRow = this.row;
+        this.startCol = this.col;
+    }
+
+    /**
+     * @return the row the player originally started on (the 'P' cell)
+     */
+    public int getStartRow() {
+        return startRow;
+    }
+
+    /**
+     * @return the column the player originally started on (the 'P' cell)
+     */
+    public int getStartCol() {
+        return startCol;
     }
 
     /**
