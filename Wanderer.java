@@ -194,13 +194,18 @@ class Wanderer {
         if (!isInVision(playerRow, playerCol)) {
             return null;
         }
+        int dr = Integer.signum(playerRow - row);
+        int dc = Integer.signum(playerCol - col);
+        // The player on the wanderer's own cell gives no travel direction (and
+        // is already handled as a touch), so there is nothing to shoot.
+        if (dr == 0 && dc == 0) {
+            return null;
+        }
         long now = System.currentTimeMillis();
         if (lastShotAt != 0 && now - lastShotAt < FIRE_INTERVAL_MS) {
             return null;
         }
         lastShotAt = now;
-        int dr = Integer.signum(playerRow - row);
-        int dc = Integer.signum(playerCol - col);
         return new Bullet(grid, row, col, dr, dc);
     }
 }

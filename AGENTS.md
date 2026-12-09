@@ -15,6 +15,7 @@ the exit door, then races the unkillable second attacker to reach it first.
 
 # Some notice:
 - The version the game runs on should be Java JDK 25. All the syntax while writing this should adhere to Java JDK 25.
+- Never touch *.md files, Zoo can read but can never edit those.
 - How to work: smallest change possible, only touch the files the task names, don't rename existing methods, never edit test files, explain what changed.
 - All .java files and images in the top folder, images loaded by file name only, no Maven or Gradle, the JUnit jar's name, test classes ending in Test
 - Game rules in classes with no Swing, one class per kind of sprite
@@ -36,4 +37,3 @@ the exit door, then races the unkillable second attacker to reach it first.
 "#..#.#.#.#",
 "##...#...#",
 "##########",
-

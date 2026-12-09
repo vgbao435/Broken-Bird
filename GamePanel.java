@@ -107,6 +107,7 @@ class GamePanel extends JPanel {
                         && b.getCol() == player.getCol()) {
                     player.hitByBullet();
                     b.kill();
+                    checkLose();
                 }
             }
             bullets.removeIf(b -> !b.isAlive());
@@ -119,6 +120,15 @@ class GamePanel extends JPanel {
         if (player.getRow() == wanderer.getRow()
                 && player.getCol() == wanderer.getCol()) {
             player.touchWanderer();
+            checkLose();
+        }
+    }
+
+    // Lose condition: the player loses when health reaches 0, so stop the whole
+    // program (the active Swing timers keep the JVM alive, hence System.exit).
+    private void checkLose() {
+        if (player.getHealth() <= 0) {
+            System.exit(0);
         }
     }
 
