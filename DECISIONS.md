@@ -11,8 +11,8 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 3 | Collision (walls block) | test / run |
 | 4 | First Level: monster (move and shoot when detected player, delayed between next shoot) + lose condition | run + test |
 | 5 | Win condition level 1: Collect 5 planted coins | test + run |
-| 6 | Skip feature | test + run |
-| 7 | Restart feature | test + run |
+| 6 | Restart feature | test + run |
+| 7 | Skip feature | test + run |
 | 8 | Second level: monster (chase if detected player) + lose condition | run + test |
 | 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It use BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test |
 | 10 | Title screen + status line | eyes |
