@@ -43,6 +43,8 @@ class GamePanel extends JPanel {
     private static final Color COIN_COLOR = Color.decode("#f5c542");
     // Color for the key
     private static final Color KEY_COLOR = Color.decode("#9b59b6");
+    // Color for a poison
+    private static final Color POISON_COLOR = Color.decode("#e91e63");
     // Number of coins to plant for the level-one win condition
     private static final int COIN_COUNT = 5;
 
@@ -98,6 +100,10 @@ class GamePanel extends JPanel {
     // The planted coins for the level-one win condition (collect all to win)
     private ArrayList<Coin> coins;
 
+    // The poison sequence for level three: six poisons shown one at a time
+    // (null on other levels)
+    private Poison poison;
+
     // The level currently being played (1 = first hunter / coins). Levels 1 and 2
     // share the same maze grid, so advancing simply rebuilds the world and lets
     // the level logic grow later.
@@ -141,6 +147,7 @@ class GamePanel extends JPanel {
         wanderer = null;
         guard = null;
         key = null;
+        poison = null;
         // Level one features the wanderer (the first hunter) plus 5 collectible
         // coins as its win condition.
         if (currentLevel == 1) {
@@ -169,6 +176,12 @@ class GamePanel extends JPanel {
                     }
                 }
             }
+        }
+        // Level three introduces the poison sequence: six poisons planted up
+        // front but revealed one at a time (the next appears only after the
+        // current one is collected).
+        else if (currentLevel == 3) {
+            poison = new Poison(grid, player.getStartRow(), player.getStartCol());
         }
         endDialogOpen = false;
     }
@@ -344,6 +357,18 @@ class GamePanel extends JPanel {
         }
     }
 
+    // Pickup condition (level three only): when the player steps onto the
+    // currently visible poison, it is counted as picked up and the next poison
+    // appears. Only one poison is ever on the map at a time, and once all six
+    // are collected none appears. The poison is null on other levels, so this
+    // is a no-op there.
+    private void checkPoison() {
+        if (poison == null) {
+            return;
+        }
+        poison.update(player.getRow(), player.getCol());
+    }
+
     // Handles the end of a level. Stops the timers, then shows a button popup.
     // On a win the player can advance to the next level or replay this one; on a
     // loss the only option is to replay. The world is rebuilt and the timers
@@ -420,6 +445,7 @@ class GamePanel extends JPanel {
         checkTouch();
         checkCoins();
         checkKey();
+        checkPoison();
         // Advance the racing guard one BFS cell, then resolve the race outcome,
         // only when this key press was a genuine movement turn:
         // - it was an arrow key,
@@ -466,6 +492,7 @@ class GamePanel extends JPanel {
         drawCoins((Graphics2D) g);
         drawWanderer((Graphics2D) g);
         drawKey((Graphics2D) g);
+        drawPoison((Graphics2D) g);
         drawGuard((Graphics2D) g);
         drawPlayer((Graphics2D) g);
         // Draw the HUD (level, health bar + bullet revival bar) in the right panel
@@ -565,6 +592,20 @@ class GamePanel extends JPanel {
         int py = key.getRow() * CELL_SIZE + offset;
         g.setColor(KEY_COLOR);
         g.fillRect(px, py, Key.SIZE, Key.SIZE);
+    }
+
+    // Draws the currently visible poison as a 10x10 square centered within its
+    // grid cell. Only one poison is shown at a time, and nothing is drawn once
+    // all six have been collected. The poison is null on other levels.
+    private void drawPoison(Graphics2D g) {
+        if (poison == null || !poison.isShown()) {
+            return;
+        }
+        int offset = (CELL_SIZE - Poison.SIZE) / 2;
+        int px = poison.getCol() * CELL_SIZE + offset;
+        int py = poison.getRow() * CELL_SIZE + offset;
+        g.setColor(POISON_COLOR);
+        g.fillRect(px, py, Poison.SIZE, Poison.SIZE);
     }
 
     // Draws the player as a 30x30 square centered within its grid cell
