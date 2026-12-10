@@ -80,8 +80,13 @@ class GamePanel extends JPanel {
     private Wanderer wanderer;
 
     // The guard standing on the grid (level two only; null on other levels).
-    // It does not move yet; only its span of vision is shown.
+    // It spots and chases the player; once the key is taken it races to the door.
     private Guard guard;
+
+    // The door cell's coordinates on the grid (level two only; -1 when absent).
+    // Used to decide the race-to-door outcome once the key has been taken.
+    private int doorRow = -1;
+    private int doorCol = -1;
 
     // The key planted on the grid (level two only; null on other levels). Taking
     // it stops the guard from chasing.
@@ -145,13 +150,25 @@ class GamePanel extends JPanel {
             coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
                     COIN_COUNT);
         }
-        // Level two features the guard (the second hunter). For now it only
-        // stands still and shows its span of vision; the trigger logic comes later.
+        // Level two features the guard (the second hunter). It spots and chases
+        // the player until the key is taken; then it races the player to the door.
         else if (currentLevel == 2) {
             guard = new Guard(grid);
             // Plant the key on a random cell that is not a wall, the door, the
             // guard's cell, and not inside the top-left quarter of the map.
             key = Key.plant(grid, guard.getRow(), guard.getCol());
+            // Locate the door cell so the race outcome can be checked.
+            doorRow = -1;
+            doorCol = -1;
+            outer: for (int r = 0; r < grid.getRows(); r++) {
+                for (int c = 0; c < grid.getCols(); c++) {
+                    if (grid.getCell(r, c) == Grid.DOOR) {
+                        doorRow = r;
+                        doorCol = c;
+                        break outer;
+                    }
+                }
+            }
         }
         endDialogOpen = false;
     }
@@ -174,9 +191,11 @@ class GamePanel extends JPanel {
         }));
 
         // Moves the guard on the same pace as the wanderer, independent of the
-        // player's input. The guard only exists on level two, so the timer guards
-        // against null on other levels. After it steps, re-check for a touch so a
-        // guard that walks onto the player drops health to 0.
+        // player's input, while it is scanning/chasing. The guard only exists on
+        // level two, so the timer guards against null on other levels. After it
+        // steps, re-check for a touch so a guard that walks onto the player drops
+        // health to 0. During the race-to-door the guard's step() is a no-op (it
+        // moves on player key presses instead), so the timer never advances it.
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
             if (guard != null) {
                 guard.step(player.getRow(), player.getCol());
@@ -240,16 +259,36 @@ class GamePanel extends JPanel {
     // If the player is standing on the same cell as a hunter, the touch instantly
     // drops the player's health to 0. Both hunters are checked because either can
     // occupy the player's cell: the wanderer (level one) and the guard (level two).
+    // While the guard is racing to the door its kill-on-touch rule is suspended;
+    // the door arrival order decides the outcome instead (see checkDoorRace).
     private void checkTouch() {
         if (wanderer != null && player.getRow() == wanderer.getRow()
                 && player.getCol() == wanderer.getCol()) {
             player.touchWanderer();
             checkLose();
         }
-        if (guard != null && player.getRow() == guard.getRow()
+        if (guard != null && !guard.isRacing()
+                && player.getRow() == guard.getRow()
                 && player.getCol() == guard.getCol()) {
             player.touchGuard();
             checkLose();
+        }
+    }
+
+    // Race-to-door outcome (level two only). After the key is taken the guard
+    // advances one BFS step per player key press. If the player stands on the door
+    // the player wins (reaching it at the same time as the guard also counts as a
+    // win); if the guard is on the door first the player loses.
+    private void checkDoorRace() {
+        if (guard == null || !guard.isRacing() || doorRow < 0) {
+            return;
+        }
+        boolean playerAtDoor = player.getRow() == doorRow
+                && player.getCol() == doorCol;
+        if (playerAtDoor) {
+            endLevel(true);
+        } else if (guard.atDoor()) {
+            endLevel(false);
         }
     }
 
@@ -288,7 +327,9 @@ class GamePanel extends JPanel {
     }
 
     // Pickup condition: when the player steps onto the key's cell the key is
-    // taken (it disappears from the map) and the guard permanently stops chasing.
+    // taken (it disappears from the map) and the guard switches into the
+    // race-to-door mode: it stops chasing the player and instead walks the
+    // shortest BFS path to the door, advancing one cell per player key press.
     // The key only exists on level two, so this is a no-op when it is absent.
     private void checkKey() {
         if (key == null || key.isTaken()) {
@@ -348,6 +389,13 @@ class GamePanel extends JPanel {
         if (endDialogOpen) {
             return;
         }
+        // Remember the player's position and whether the race was already running
+        // before this key press, so the guard advances only on a real movement
+        // turn that happens after the key has been collected.
+        int preRow = player.getRow();
+        int preCol = player.getCol();
+        boolean wasRacing = guard != null && guard.isRacing();
+        boolean arrow = true;
         switch (keyCode) {
             case KeyEvent.VK_UP:
                 player.moveUp();
@@ -363,13 +411,26 @@ class GamePanel extends JPanel {
                 break;
             case KeyEvent.VK_S:
                 skipLevel();
+                arrow = false;
                 break;
             default:
+                arrow = false;
                 break;
         }
         checkTouch();
         checkCoins();
         checkKey();
+        // Advance the racing guard one BFS cell, then resolve the race outcome,
+        // only when this key press was a genuine movement turn:
+        // - it was an arrow key,
+        // - the player actually changed cell (a bump into a wall is not a move),
+        // - the race was already running before this press, so the very move that
+        // collects the key does not also move the guard.
+        boolean moved = player.getRow() != preRow || player.getCol() != preCol;
+        if (arrow && wasRacing && moved && guard != null && guard.isRacing()) {
+            guard.raceStep();
+            checkDoorRace();
+        }
     }
 
     // Skip feature: pressing S advances from level 1 to 2 or from level 2 to 3.

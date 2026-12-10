@@ -1,4 +1,9 @@
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Queue;
 
 /**
  * Guard class
@@ -40,13 +45,29 @@ class Guard {
     private boolean chasing = false;
 
     // Set once the player has taken the key: from that point the guard stops
-    // chasing entirely (it neither re-detects the player nor walks). This models
-    // the rule that taking the key ends the guard's pursuit.
+    // its normal spot-and-chase behavior. The guard instead enters the
+    // race-to-door mode described by {@link #raceToDoor}.
     private boolean stopped = false;
 
     // The player's position the guard last spotted; the guard walks to reach it.
     private int targetRow;
     private int targetCol;
+
+    // Race-to-door state. Set true once the player picks up the key: from that
+    // moment the guard abandons its spot-and-chase routine and walks along a
+    // precomputed BFS path from its current cell to the door cell ('D'). It only
+    // advances one cell each time the player presses a movement key (driven by
+    // GamePanel, not by the timer). The kill-on-touch rule no longer applies
+    // while racing; instead whoever reaches the door first decides the outcome.
+    private boolean racing = false;
+
+    // The BFS path the guard follows while racing, including the goal cell as
+    // its last element. Empty when no path exists (door unreachable).
+    private List<int[]> racePath = Collections.emptyList();
+
+    // Index into {@link #racePath} of the cell the guard is currently on. The
+    // guard has reached the door when this equals racePath.size() - 1.
+    private int raceIndex = 0;
 
     /**
      * Creates a guard on the given grid, locating the 'G' start cell and
@@ -89,13 +110,138 @@ class Guard {
     }
 
     /**
-     * Permanently stops the guard from chasing. Called once the player takes the
-     * key: after this, {@link #step} does nothing, so the guard neither re-detects
-     * nor walks toward the player. Calling it repeatedly has no further effect.
+     * Switches the guard from its normal spot-and-chase routine into the
+     * race-to-door mode. Called once the player takes the key: the guard stops
+     * reacting to the player's position and instead computes, with a breadth-first
+     * search, the shortest path from its current cell to the door cell ('D'). It
+     * then only advances along that path when {@link #raceStep()} is called (once
+     * per player movement key, driven by GamePanel). While racing the
+     * spot-and-chase {@link #step} does nothing and the kill-on-touch rule no
+     * longer applies; whoever reaches the door first decides the outcome. Calling
+     * this repeatedly has no further effect.
      */
     public void stopChasing() {
+        // Already racing (or already stopped): do not recompute the path.
+        if (stopped) {
+            return;
+        }
         stopped = true;
         chasing = false;
+        // Turn off the span of vision during the race.
+        for (boolean[] r : vision) {
+            Arrays.fill(r, false);
+        }
+        // Plan the shortest route to the door with BFS.
+        racePath = findPathToDoor();
+        raceIndex = 0;
+        racing = true;
+    }
+
+    /**
+     * Advances the guard one cell along its BFS race path toward the door. Called
+     * once per player movement key while the guard is racing. When the path is
+     * already at the door (or no path exists) this does nothing, so the guard
+     * stays put. Repeated calls move it closer to (and finally onto) the door.
+     */
+    public void raceStep() {
+        if (!racing || raceIndex >= racePath.size() - 1) {
+            return;
+        }
+        raceIndex++;
+        int[] cell = racePath.get(raceIndex);
+        row = cell[0];
+        col = cell[1];
+    }
+
+    /**
+     * @return true while the guard is in the race-to-door mode (after the player
+     *         took the key)
+     */
+    public boolean isRacing() {
+        return racing;
+    }
+
+    /**
+     * @return true once the racing guard has walked onto the door cell, which is
+     *         the lose condition when the player has not reached it first
+     */
+    public boolean atDoor() {
+        return racing && raceIndex == racePath.size() - 1;
+    }
+
+    /**
+     * Runs a breadth-first search over open cells from the guard's current
+     * position to the door cell ('D') and returns the shortest path, including
+     * the door as the final element. Walls block movement; out-of-range cells are
+     * treated as walls so the closed maze keeps the search inside it. If no path
+     * exists (or there is no door) an empty list is returned.
+     *
+     * @return the list of [row, col] cells from the guard's start to the door,
+     *         or an empty list when unreachable
+     */
+    private List<int[]> findPathToDoor() {
+        int rows = grid.getRows();
+        int cols = grid.getCols();
+        int[][] prev = new int[rows][cols];
+        boolean[][] seen = new boolean[rows][cols];
+        for (int[] r : prev) {
+            Arrays.fill(r, -1);
+        }
+        // Locate the door cell.
+        int doorRow = -1;
+        int doorCol = -1;
+        outer: for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid.getCell(r, c) == Grid.DOOR) {
+                    doorRow = r;
+                    doorCol = c;
+                    break outer;
+                }
+            }
+        }
+        if (doorRow < 0) {
+            return Collections.emptyList();
+        }
+        Queue<int[]> queue = new ArrayDeque<>();
+        queue.add(new int[] { row, col });
+        seen[row][col] = true;
+        int[][] dirs = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+        while (!queue.isEmpty()) {
+            int[] cur = queue.poll();
+            if (cur[0] == doorRow && cur[1] == doorCol) {
+                break;
+            }
+            for (int[] d : dirs) {
+                int nr = cur[0] + d[0];
+                int nc = cur[1] + d[1];
+                if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+                    continue;
+                }
+                if (seen[nr][nc] || grid.getCell(nr, nc) == Grid.WALL) {
+                    continue;
+                }
+                seen[nr][nc] = true;
+                prev[nr][nc] = cur[0] * cols + cur[1];
+                queue.add(new int[] { nr, nc });
+            }
+        }
+        // Door never reached.
+        if (!seen[doorRow][doorCol]) {
+            return Collections.emptyList();
+        }
+        // Reconstruct the path from the door back to the guard's start.
+        List<int[]> path = new ArrayList<>();
+        int cr = doorRow;
+        int cc = doorCol;
+        while (cr != row || cc != col) {
+            path.add(new int[] { cr, cc });
+            int p = prev[cr][cc];
+            cr = p / cols;
+            cc = p % cols;
+        }
+        path.add(new int[] { row, col });
+        Collections.reverse(path);
+        return path;
     }
 
     /**

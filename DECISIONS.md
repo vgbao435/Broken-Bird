@@ -274,3 +274,37 @@ In Player.java, create another method called touchGuard that works like touchWan
 Result:      ACCEPT
 Verified by: Running
 Went wrong:  Nothing
+
+### Entry 18 — <step 9>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+For the next part, we'll focus on the key.
+The key behaviour is: I will randomly appears in the map. Places the key cannot end up at is:
+
+1. The place where the guard stands;
+2. The wall
+3. The door
+4. If you divided the map into 4 quarters, it should not appear in the second quarter
+
+When the player touches it, it disappear. Concurrently, the guard also do not chase player anymore after this point.
+
+Modify the Guard.java, Key.java, GamePanel.java and Player.java
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 19 — <step 9>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+When the player touches the key, the behaviour of the guard also change. The behaviour of the guard now will depends on when the player presses the key. The guard does not move according to the key's direction, but it moves when one of the gour key is pressed. Its destination is the door.
+
+The guard use a BFS algorithm to find the shortest path from where it stands to find the shortest path to the door. If it reaches the door before the player, it's a lose condition. If it reaches the door the same time or after the player, it's a win condition. During this time, the kill condition (touches -> health = 0) will not apply.
+
+Modify the Guard.java and GamePanel.java
+
+I will use java Main.java to check this feature.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
