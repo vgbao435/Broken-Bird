@@ -4,23 +4,24 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 
 ## Decomposition
 
-| # | Step | Oracle |
-|---|------|--------|
-| 1 | Grid + player renders | eyes |
-| 2 | Arrow-key movement | eyes |
-| 3 | Collision (walls block) | test / run |
-| 4 | First Level: monster (move and shoot when detected player, delayed between next shoot) + lose condition | run + test |
-| 5 | Win condition level 1: Collect 5 planted coins | test + run |
-| 6 | Restart feature | test + run |
-| 7 | Skip feature | test + run |
-| 8 | Second level: monster (chase if detected player) + lose condition | run + test |
-| 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It use BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test |
+| # | Step | Oracle | Complete | 
+|---|------|--------|----------|
+| 1 | Grid + player renders | eyes | yes |
+| 2 | Arrow-key movement | eyes | yes |
+| 3 | Collision (walls block) | test / run | yes |
+| 4 | First Level: monster (move and shoot when detected player, delayed between next shoot) + lose condition | run + test | yes |
+| 5 | Win condition level 1: Collect 5 planted coins | test + run | yes |
+| 6 | Skip feature | test + run | yes |
+| 7 | Restart feature | test + run | yes |
+| 8 | Second level: monster (chase if detected player) + lose condition | run + test | yes |
+| 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | no |
 | 10 | Title screen + status line | eyes |
-| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. Second monster is unkillable. Lose condition is the same. | test + run |
-| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run |
-| 13 | Animation + hit and pickup effects | eyes + run |
-| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep in the file. Sort the time after each run. A skip level do not count. The record is strictly for level 3. | test + run |
-| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player win. Update 10 run with names over the run in Level 3 if needed. If time equal, sorted by name. | test + run |
+| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | no |
+| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | no |
+| 13 | Animation + hit and pickup effects | eyes + run | no |
+| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | no |
+| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | no |
+
 
 ## Tour for the grader
 
@@ -181,7 +182,7 @@ Verified by: Reading code and running
 Went wrong:  Nothing
 
 ### Entry 12 — <step 6>
-Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+Prompt(s):   Refer to AGENTS.md for more information about this project
 
 Now we have fundamentally completed the logic for level 1. For level 2, the logic is roughly the same. However, we have a problem here: When the lose condition or win condition is reached, the program stops working. For one level, that’s fair, but for two or more levels, that means level 2 can never be reached. Our task will concentrate on resolving that problem.
 
@@ -206,8 +207,104 @@ Result:      ACCEPT
 Verified by: User
 Went wrong:  Nothing
 
+### Entry 14 — <step 8>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
 
+Level 1 is fundamentally complete. Before we move on to the next task, which is level 2, I only need one small fix: change where the guard stands to a normal cell (for level 1 we don’t need the guard, the guard is only needed in level 2). Also, the coin can never start where the door is.
 
+For level 2, we don’t need to deal with the wandered, but we need to deal with the guard.
+In the Guard.java file, modify the code regarding the following rule of the guard.java:
+It stands still, if nothing triggers it.
+The condition when it’s trigger is either:
+The player touches the key.
+The player appears in the span-of-vision of the guard. The span-of-vision logic works the same as the Wanderer.
+In the next step, we’ll focus on the span-of-vision rule first, and the “touch the key” later. For now, the trigger condition is not needed.
+For this level, a new map is introduced:
 
+"##########",
+"#P.......#",
+"#.###.#..#",
+"#...#.#..#",
+"#...#.#..#",
+"#.......##",
+"#.####...#",
+"#....#...#",
+"#..#.#...#",
+"#..#.###GD",
+"#..#.....#",
+"#..#.#.#.#",
+"##...#...#",
+"##########".
 
+- Comment: It seems like there's an NullPointerException error when changing from level 1 to level 2.
 
+Result:      REJECT, and then ACCEPT
+Verified by: Running
+Went wrong:  Initially, when I run the program using java Main.java, there's an error with the bullet-revival bar that causes NullPointerException that causes the program to crash. After the comment, nothing goes wrong, but this prompt takes Zoo Code 45 minutes to think, so from now on, I'll truncate the prompt and break down tasks to make it less task so that the thinking time isn't too long.
+
+### Entry 15 — <step 8>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+In the Guard.java file, modify the code regarding the following rule of the guard.java:
+The guard has the same rule with span of vision in wanderer.java. That is already implemented in the file. What happens when the player is in the span of vision is that the guard will remember the position that the player steps on and walk toward that grid. While walking, the span of vision is turned off. When the guard comes to the aforementioned grid, it will turn on the span of vision again. If it detects the player once again, then it will move toward the player again; if it doesn’t it doesn't move.
+The guard’s move should resemble line 92 - 106 in Wanderer.java and line 159 - 164 in GamePanel.java
+
+Result:      ACCEPT
+Verified by: Reading
+Went wrong:  Nothing. This task hasn't changed the movement of the guard yet, but it set up the logic. The logic, from my own reading, is fairly OKAY. I'm not 100% sure. Next task will verify if the logic is broken or not.
+
+### Entry 16 — <step 8>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+In the GamePanel.java file, modify the code to make the Guard.java move.
+
+Look specific at line 159 - 164 in GamePanel.java
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 17 — <step 8>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+For the next part, we'll focus on the lose condition of the player against the guard. When the player touch the guard, the health immediately drop to 0. This can be done using (229 -> 239) method checkTouch() in GamePanel.java and checkLose() (244 -> 248) the same file. For the health bar, pleases see the (381 -> 422), especially the part where the health bar is described.
+
+In Player.java, create another method called touchGuard that works like touchWanderer. I believe there's no need to change Guard.java in this request, but if it's necessary, change it. Modify the GamePanel.java. Every other file should remained untouched except for the Main.java if it's needed. You can read but cannot modify.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 18 — <step 9>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+For the next part, we'll focus on the key.
+The key behaviour is: I will randomly appears in the map. Places the key cannot end up at is:
+
+1. The place where the guard stands;
+2. The wall
+3. The door
+4. If you divided the map into 4 quarters, it should not appear in the second quarter
+
+When the player touches it, it disappear. Concurrently, the guard also do not chase player anymore after this point.
+
+Modify the Guard.java, Key.java, GamePanel.java and Player.java
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 19 — <step 9>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+When the player touches the key, the behaviour of the guard also change. The behaviour of the guard now will depends on when the player presses the key. The guard does not move according to the key's direction, but it moves when one of the gour key is pressed. Its destination is the door.
+
+The guard use a BFS algorithm to find the shortest path from where it stands to find the shortest path to the door. If it reaches the door before the player, it's a lose condition. If it reaches the door the same time or after the player, it's a win condition. During this time, the kill condition (touches -> health = 0) will not apply.
+
+Modify the Guard.java and GamePanel.java
+
+I will use java Main.java to check this feature.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing

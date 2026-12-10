@@ -29,6 +29,10 @@ class Player {
     // The player's health as a percentage (100 = full, 0 = down)
     private int health = 100;
 
+    // True once the player has taken the key. Taking the key opens the exit and
+    // (coordinated in GamePanel) stops the guard from chasing.
+    private boolean hasKey = false;
+
     /**
      * Creates a player on the given grid, locating the 'P' start cell and
      * converting it to floor.
@@ -152,5 +156,29 @@ class Player {
      */
     public void touchWanderer() {
         health = 0;
+    }
+
+    /**
+     * Applies the damage of touching the guard while moving: health
+     * immediately drops to 0.
+     */
+    public void touchGuard() {
+        health = 0;
+    }
+
+    /**
+     * Picks up the key: marks the player as holding it. GamePanel calls this the
+     * moment the player steps onto the key's cell, which is also the cue to stop
+     * the guard from chasing. Calling it repeatedly has no further effect.
+     */
+    public void takeKey() {
+        hasKey = true;
+    }
+
+    /**
+     * @return true if the player has already taken the key
+     */
+    public boolean hasKey() {
+        return hasKey;
     }
 }

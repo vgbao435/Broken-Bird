@@ -5,10 +5,16 @@
  * all drawing and coloring is handled elsewhere (in GamePanel).
  * <p>
  * Cell meanings: '#' wall, '.' floor, 'P' player start, 'W' wanderer start,
- * 'G' guard start, 'D' door. P, W, G, D do not have behavior yet.
+ * 'G' guard start, 'D' door.
+ * <p>
+ * Each level ships its own map template. Level one uses the wanderer map (the
+ * guard cell is a plain floor there, since only the first hunter appears);
+ * level two and beyond use the guard map. The chosen template is deep-copied
+ * into a fresh working array on construction so that converting the 'P'/'W'/'G'
+ * start markers to floor never corrupts the template for the next rebuild.
  *
  * @author vu118
- * @version Dec 8, 2026
+ * @version Dec 9, 2026
  */
 class Grid {
 
@@ -25,8 +31,9 @@ class Grid {
     // Door character
     public static final char DOOR = 'D';
 
-    // The maze layout: 14 rows, 10 columns
-    private final char[][] cells = {
+    // Level one map: the first hunter (wanderer) roams here. The guard cell is a
+    // plain floor because the guard is not used until level two.
+    private static final char[][] LEVEL_1 = {
             "##########".toCharArray(),
             "#P.......#".toCharArray(),
             "#.###.#..#".toCharArray(),
@@ -36,12 +43,48 @@ class Grid {
             "#.####...#".toCharArray(),
             "#....#.###".toCharArray(),
             "#..#.#..W#".toCharArray(),
+            "#..#.###.D".toCharArray(),
+            "#..#.....#".toCharArray(),
+            "#..#.#.#.#".toCharArray(),
+            "##...#...#".toCharArray(),
+            "##########".toCharArray()
+    };
+
+    // Level two map: the second hunter (guard) stands here and the door leads to
+    // the exit. There is no wanderer in this maze.
+    private static final char[][] LEVEL_2 = {
+            "##########".toCharArray(),
+            "#P.......#".toCharArray(),
+            "#.###.#..#".toCharArray(),
+            "#...#.#..#".toCharArray(),
+            "#...#.#..#".toCharArray(),
+            "#.......##".toCharArray(),
+            "#.####...#".toCharArray(),
+            "#....#...#".toCharArray(),
+            "#..#.#...#".toCharArray(),
             "#..#.###GD".toCharArray(),
             "#..#.....#".toCharArray(),
             "#..#.#.#.#".toCharArray(),
             "##...#...#".toCharArray(),
             "##########".toCharArray()
     };
+
+    // The working cells for this grid, a fresh copy of the chosen template
+    private final char[][] cells;
+
+    /**
+     * Builds the maze for the given level by deep-copying that level's template.
+     *
+     * @param level the level number (1 uses the wanderer map, 2 and above use the
+     *              guard map)
+     */
+    public Grid(int level) {
+        char[][] template = (level >= 2) ? LEVEL_2 : LEVEL_1;
+        this.cells = new char[template.length][];
+        for (int r = 0; r < template.length; r++) {
+            this.cells[r] = template[r].clone();
+        }
+    }
 
     /**
      * @return the number of rows in the grid
