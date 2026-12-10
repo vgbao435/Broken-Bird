@@ -163,6 +163,17 @@ class GamePanel extends JPanel {
             }
         }));
 
+        // Moves the guard on the same pace as the wanderer, independent of the
+        // player's input. The guard only exists on level two, so the timer guards
+        // against null on other levels. After it steps, re-check for a touch so a
+        // guard that walks onto the player drops health to 0.
+        addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
+            if (guard != null) {
+                guard.step(player.getRow(), player.getCol());
+                checkTouch();
+            }
+        }));
+
         // The wanderer periodically tries to fire at the player when the player
         // is inside its span of vision (subject to its own 5s minimum interval).
         addTimer(new Timer(FIRE_CHECK_DELAY, e -> {
@@ -216,15 +227,18 @@ class GamePanel extends JPanel {
         repaint();
     }
 
-    // If the player is standing on the same cell as the wanderer, the touch
-    // instantly drops the player's health to 0.
+    // If the player is standing on the same cell as a hunter, the touch instantly
+    // drops the player's health to 0. Both hunters are checked because either can
+    // occupy the player's cell: the wanderer (level one) and the guard (level two).
     private void checkTouch() {
-        if (wanderer == null) {
-            return;
-        }
-        if (player.getRow() == wanderer.getRow()
+        if (wanderer != null && player.getRow() == wanderer.getRow()
                 && player.getCol() == wanderer.getCol()) {
             player.touchWanderer();
+            checkLose();
+        }
+        if (guard != null && player.getRow() == guard.getRow()
+                && player.getCol() == guard.getCol()) {
+            player.touchGuard();
             checkLose();
         }
     }

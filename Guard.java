@@ -3,17 +3,17 @@ import java.util.Arrays;
 /**
  * Guard class
  * Pure data model for the guard (the second hunter) used in level two. The
- * guard
- * stands still on its cell and only reacts when triggered; that trigger logic
- * (touching the key, entering its span of vision) is added in a later step, so
- * for now the guard never moves and never chases.
+ * guard patrols by scanning its span of vision; when the player enters that
+ * vision the guard remembers the player's position, turns off its vision, and
+ * walks toward that grid cell. Upon arrival it re-enables its vision and
+ * re-checks. If the player is spotted again it chases anew; otherwise it stays
+ * still.
  * <p>
  * Span of vision: identical to the wanderer's. When the guard stands at row y
  * and column x, its vision covers every cell along column x and row y, in both
  * directions, until the line of sight is blocked by a wall. The vision is
- * recomputed whenever the guard's position changes (currently never, since the
- * guard is stationary). Other code reads it via {@link #isInVision(int, int)};
- * GamePanel only colors it.
+ * recomputed whenever the guard's position changes during scanning; it is
+ * cleared while chasing.
  * <p>
  * The starting position is the cell marked 'G' in the grid; that cell is
  * converted to floor ('.') so the start no longer occupies a special character.
@@ -34,6 +34,14 @@ class Guard {
     // The span of vision: true for every cell the guard can currently see
     // (its row and column up to the first wall in each direction).
     private final boolean[][] vision;
+
+    // Chasing state: when true the guard has spotted the player and is walking
+    // toward the remembered cell with its span of vision turned off.
+    private boolean chasing = false;
+
+    // The player's position the guard last spotted; the guard walks to reach it.
+    private int targetRow;
+    private int targetCol;
 
     /**
      * Creates a guard on the given grid, locating the 'G' start cell and
@@ -73,6 +81,58 @@ class Guard {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * Advances the guard by one turn, following the spot-and-chase rule. While
+     * scanning (not chasing) the guard only reacts: if the player lies inside
+     * the span of vision it remembers the player's current cell, turns its
+     * vision off, and switches to chasing; otherwise it does not move. While
+     * chasing it walks one cell toward the remembered target (greedily, never
+     * entering a wall, in the same one-cell-per-turn style as the wanderer's
+     * {@code step}). When it arrives on the target it turns the span of vision
+     * back on, returning to scanning so the next call can re-detect the player.
+     *
+     * @param playerRow the player's current row
+     * @param playerCol the player's current column
+     */
+    public void step(int playerRow, int playerCol) {
+        // Scanning: react only when the player is inside the span of vision.
+        if (!chasing) {
+            if (isInVision(playerRow, playerCol)) {
+                targetRow = playerRow;
+                targetCol = playerCol;
+                chasing = true;
+                // The span of vision is turned off while walking.
+                for (boolean[] r : vision) {
+                    Arrays.fill(r, false);
+                }
+            }
+            return;
+        }
+
+        // Already on the remembered cell: turn vision back on and resume scanning.
+        if (row == targetRow && col == targetCol) {
+            chasing = false;
+            computeVision();
+            return;
+        }
+
+        // Chasing: move one cell toward the target, preferring the row axis and
+        // falling back to the column axis when blocked (walls stop the move).
+        int dr = Integer.signum(targetRow - row);
+        int dc = Integer.signum(targetCol - col);
+        if (dr != 0 && !isBlocked(row + dr, col)) {
+            row += dr;
+        } else if (dc != 0 && !isBlocked(row, col + dc)) {
+            col += dc;
+        }
+
+        // Reaching the remembered cell re-enables the span of vision.
+        if (row == targetRow && col == targetCol) {
+            chasing = false;
+            computeVision();
+        }
     }
 
     /**

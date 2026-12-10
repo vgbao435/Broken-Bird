@@ -153,4 +153,12 @@ class Player {
     public void touchWanderer() {
         health = 0;
     }
+
+    /**
+     * Applies the damage of touching the guard while moving: health
+     * immediately drops to 0.
+     */
+    public void touchGuard() {
+        health = 0;
+    }
 }
