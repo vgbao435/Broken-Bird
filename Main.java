@@ -34,8 +34,8 @@ public class Main {
             // Set up the frame parameters and make visible
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.add(panel);
-            // Size the window to fit the whole map (from the panel's preferred size)
-            frame.pack();
+            // Size the window to fit the whole map (22x22 cells of 36px plus the HUD)
+            frame.setSize(22 * 36 + 220, 22 * 36);
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });

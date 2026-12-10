@@ -69,6 +69,32 @@ class Grid {
             "##########".toCharArray()
     };
 
+    // Level three map: a larger maze with both hunters and the poison mechanic.
+    private static final char[][] LEVEL_3 = {
+            "######################".toCharArray(),
+            "#P.....####.....###..#".toCharArray(),
+            "#......####..........#".toCharArray(),
+            "#.####..##....######.#".toCharArray(),
+            "#.###...##......####.#".toCharArray(),
+            "#.##..........#.#....#".toCharArray(),
+            "#.##..........#......#".toCharArray(),
+            "#.......#######......#".toCharArray(),
+            "###.##..#.......#.##.#".toCharArray(),
+            "###.##..#....##...##.#".toCharArray(),
+            "###.##......###...##.#".toCharArray(),
+            "###..#####.####.####.#".toCharArray(),
+            "###..#####..###.####.#".toCharArray(),
+            "###.....#...###...##.#".toCharArray(),
+            "###.###.#.#.###...##.#".toCharArray(),
+            "###.###...#.......##W#".toCharArray(),
+            "###......##....##.##GD".toCharArray(),
+            "###.....##..#..##.##.#".toCharArray(),
+            "###.##..##....###.##.#".toCharArray(),
+            "#...##.##########.##.#".toCharArray(),
+            "#......##########....#".toCharArray(),
+            "######################".toCharArray()
+    };
+
     // The working cells for this grid, a fresh copy of the chosen template
     private final char[][] cells;
 
@@ -79,7 +105,11 @@ class Grid {
      *              guard map)
      */
     public Grid(int level) {
-        char[][] template = (level >= 2) ? LEVEL_2 : LEVEL_1;
+        char[][] template = switch (level) {
+            case 1 -> LEVEL_1;
+            case 2 -> LEVEL_2;
+            default -> LEVEL_3;
+        };
         this.cells = new char[template.length][];
         for (int r = 0; r < template.length; r++) {
             this.cells[r] = template[r].clone();
