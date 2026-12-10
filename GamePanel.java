@@ -41,6 +41,8 @@ class GamePanel extends JPanel {
     private static final Color BULLET_COLOR = Color.decode("#ecf0f1");
     // Color for a coin
     private static final Color COIN_COLOR = Color.decode("#f5c542");
+    // Color for the key
+    private static final Color KEY_COLOR = Color.decode("#9b59b6");
     // Number of coins to plant for the level-one win condition
     private static final int COIN_COUNT = 5;
 
@@ -80,6 +82,10 @@ class GamePanel extends JPanel {
     // The guard standing on the grid (level two only; null on other levels).
     // It does not move yet; only its span of vision is shown.
     private Guard guard;
+
+    // The key planted on the grid (level two only; null on other levels). Taking
+    // it stops the guard from chasing.
+    private Key key;
 
     // The live bullets currently traveling across the grid
     private ArrayList<Bullet> bullets;
@@ -129,6 +135,7 @@ class GamePanel extends JPanel {
         coins = new ArrayList<>();
         wanderer = null;
         guard = null;
+        key = null;
         // Level one features the wanderer (the first hunter) plus 5 collectible
         // coins as its win condition.
         if (currentLevel == 1) {
@@ -142,6 +149,9 @@ class GamePanel extends JPanel {
         // stands still and shows its span of vision; the trigger logic comes later.
         else if (currentLevel == 2) {
             guard = new Guard(grid);
+            // Plant the key on a random cell that is not a wall, the door, the
+            // guard's cell, and not inside the top-left quarter of the map.
+            key = Key.plant(grid, guard.getRow(), guard.getCol());
         }
         endDialogOpen = false;
     }
@@ -277,6 +287,22 @@ class GamePanel extends JPanel {
         }
     }
 
+    // Pickup condition: when the player steps onto the key's cell the key is
+    // taken (it disappears from the map) and the guard permanently stops chasing.
+    // The key only exists on level two, so this is a no-op when it is absent.
+    private void checkKey() {
+        if (key == null || key.isTaken()) {
+            return;
+        }
+        if (player.getRow() == key.getRow() && player.getCol() == key.getCol()) {
+            key.take();
+            player.takeKey();
+            if (guard != null) {
+                guard.stopChasing();
+            }
+        }
+    }
+
     // Handles the end of a level. Stops the timers, then shows a button popup.
     // On a win the player can advance to the next level or replay this one; on a
     // loss the only option is to replay. The world is rebuilt and the timers
@@ -343,6 +369,7 @@ class GamePanel extends JPanel {
         }
         checkTouch();
         checkCoins();
+        checkKey();
     }
 
     // Skip feature: pressing S advances from level 1 to 2 or from level 2 to 3.
@@ -377,6 +404,7 @@ class GamePanel extends JPanel {
         drawBullets((Graphics2D) g);
         drawCoins((Graphics2D) g);
         drawWanderer((Graphics2D) g);
+        drawKey((Graphics2D) g);
         drawGuard((Graphics2D) g);
         drawPlayer((Graphics2D) g);
         // Draw the HUD (level, health bar + bullet revival bar) in the right panel
@@ -462,6 +490,20 @@ class GamePanel extends JPanel {
             int py = coin.getRow() * CELL_SIZE + offset;
             g.fillRect(px, py, Coin.SIZE, Coin.SIZE);
         }
+    }
+
+    // Draws the key as a 10x10 square centered within its grid cell. A taken key
+    // is skipped, so it disappears once picked up. The key is null on other
+    // levels, so this is skipped there.
+    private void drawKey(Graphics2D g) {
+        if (key == null || key.isTaken()) {
+            return;
+        }
+        int offset = (CELL_SIZE - Key.SIZE) / 2;
+        int px = key.getCol() * CELL_SIZE + offset;
+        int py = key.getRow() * CELL_SIZE + offset;
+        g.setColor(KEY_COLOR);
+        g.fillRect(px, py, Key.SIZE, Key.SIZE);
     }
 
     // Draws the player as a 30x30 square centered within its grid cell

@@ -39,6 +39,11 @@ class Guard {
     // toward the remembered cell with its span of vision turned off.
     private boolean chasing = false;
 
+    // Set once the player has taken the key: from that point the guard stops
+    // chasing entirely (it neither re-detects the player nor walks). This models
+    // the rule that taking the key ends the guard's pursuit.
+    private boolean stopped = false;
+
     // The player's position the guard last spotted; the guard walks to reach it.
     private int targetRow;
     private int targetCol;
@@ -84,6 +89,16 @@ class Guard {
     }
 
     /**
+     * Permanently stops the guard from chasing. Called once the player takes the
+     * key: after this, {@link #step} does nothing, so the guard neither re-detects
+     * nor walks toward the player. Calling it repeatedly has no further effect.
+     */
+    public void stopChasing() {
+        stopped = true;
+        chasing = false;
+    }
+
+    /**
      * Advances the guard by one turn, following the spot-and-chase rule. While
      * scanning (not chasing) the guard only reacts: if the player lies inside
      * the span of vision it remembers the player's current cell, turns its
@@ -97,6 +112,10 @@ class Guard {
      * @param playerCol the player's current column
      */
     public void step(int playerRow, int playerCol) {
+        // Once the player has taken the key, the guard stops chasing for good.
+        if (stopped) {
+            return;
+        }
         // Scanning: react only when the player is inside the span of vision.
         if (!chasing) {
             if (isInVision(playerRow, playerCol)) {
