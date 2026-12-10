@@ -14,7 +14,7 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 6 | Skip feature | test + run | yes |
 | 7 | Restart feature | test + run | yes |
 | 8 | Second level: monster (chase if detected player) + lose condition | run + test | yes |
-| 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | no |
+| 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | yes |
 | 10 | Title screen + status line | eyes |
 | 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | no |
 | 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | no |
@@ -308,3 +308,65 @@ I will use java Main.java to check this feature.
 Result:      ACCEPT
 Verified by: Running
 Went wrong:  Nothing
+
+### Entry 20 — <step 11>
+Prompt(s):   Next, we'll focus on level 3. On level 3, we'll use different map:
+
+"######################",
+"#P.....####.....###..#",
+"#......####..........#",
+"#.####..##....######.#",
+"#.###...##......####.#",
+"#.##..........#.#....#",
+"#.##..........#......#",
+"#.......#######......#",
+"###.##..#.......#.##.#",
+"###.##..#....##...##.#",
+"###.##......###...##.#",
+"###..#####.####.####.#",
+"###..#####..###.####.#",
+"###.....#...###...##.#",
+"###.###.#.#.###...##.#",
+"###.###...#.......##W#",
+"###......##....##.##GD",
+"###.....##..#..##.##.#",
+"###.##..##....###.##.#",
+"#...##.##########.##.#",
+"#......##########....#",
+"######################",
+
+Please fix this in Grid.java and GamePanel.java. Do not touch any method yet, we'll work on that later. In order to fit the map, please change the size in Main.java. Additionally, each grid now has a size of 36, instead of 40 pixels
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 21 — <step 11>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+Modify Poison.java (no awt owr Swing) that holds the logic of coins: 
+6 poisons should be placed at random places that satisfy the following rule: the coin is not placed where the Player originally started, the coin is not placed where the wall is.
+The coin is a 10 x 10 pixel.
+The poison doesn't appear at the same time. A poison can only appear if another poison is picked up. For example, while poison 1 is still appear, then poison will not shows up.
+After a person touch the poison, the poison is counted as have been picked up and disappear from the map. After all 6 poisons have been picked up, no other poison will appear.
+
+I will test by running java Main.java.
+
+Result:      REJECT
+Verified by: Re-reading the prompt
+Went wrong:  I copied the prompt from the coin task and forgot to change some of the details. That leads to Zoo code adopting the wrong behaviour for this prompt.
+
+### Entry 22 — <step 11>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Modify Poison.java (no awt owr Swing) that holds the logic of coins: 
+6 poisons should be placed at random places that satisfy the following rule: the poison is not placed where the Player originally started, the poison is not placed where the wall is.
+The poison is a 10 x 10 pixel.
+The poison doesn't appear at the same time. A poison can only appear if another poison is picked up. For example, while poison 1 is still appear, then poison will not shows up.
+After a person touch the poison, the poison is counted as have been picked up and disappear from the map. After all 6 poisons have been picked up, no other poison will appear.
+
+I will test by running java Main.java.
+
+Result:      
+Verified by: 
+Went wrong: 

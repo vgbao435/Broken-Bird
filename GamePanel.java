@@ -16,7 +16,7 @@ import java.util.ArrayList;
 
 class GamePanel extends JPanel {
     // Pixel size of a single grid cell
-    public static final int CELL_SIZE = 40;
+    public static final int CELL_SIZE = 36;
 
     // Milliseconds between each wanderer step (controls its walking pace)
     private static final int WANDERER_STEP_DELAY = 250;
