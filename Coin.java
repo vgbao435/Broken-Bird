@@ -70,8 +70,8 @@ class Coin {
 
     /**
      * Plants the given number of coins on distinct, random cells of the grid.
-     * A coin is never placed on a wall cell nor on the cell the player
-     * originally started on (startRow, startCol).
+     * A coin is never placed on a wall cell, never on the door cell, and never
+     * on the cell the player originally started on (startRow, startCol).
      *
      * @param grid     the maze to plant coins on
      * @param startRow the row the player started on (excluded)
@@ -86,8 +86,12 @@ class Coin {
         while (coins.size() < count) {
             int r = rng.nextInt(grid.getRows());
             int c = rng.nextInt(grid.getCols());
-            // Rule: not on a wall, and not on the player's original cell.
+            // Rule: not on a wall, not on the door, and not on the player's
+            // original cell.
             if (grid.getCell(r, c) == Grid.WALL) {
+                continue;
+            }
+            if (grid.getCell(r, c) == Grid.DOOR) {
                 continue;
             }
             if (r == startRow && c == startCol) {

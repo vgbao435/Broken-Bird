@@ -74,8 +74,12 @@ class GamePanel extends JPanel {
     // The player moving on the grid
     private Player player;
 
-    // The wanderer moving on the grid
+    // The wanderer moving on the grid (level one only; null on other levels)
     private Wanderer wanderer;
+
+    // The guard standing on the grid (level two only; null on other levels).
+    // It does not move yet; only its span of vision is shown.
+    private Guard guard;
 
     // The live bullets currently traveling across the grid
     private ArrayList<Bullet> bullets;
@@ -119,14 +123,26 @@ class GamePanel extends JPanel {
     // and 'W' start markers are present again), the player and wanderer that
     // locate themselves on it, an empty bullet list, and 5 newly planted coins.
     private void buildWorld() {
-        grid = new Grid();
+        grid = new Grid(currentLevel);
         player = new Player(grid);
-        wanderer = new Wanderer(grid);
         bullets = new ArrayList<>();
-        // Plant 5 coins at random cells (never on a wall, never on the cell the
-        // player originally started on) for the level-one win condition.
-        coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
-                COIN_COUNT);
+        coins = new ArrayList<>();
+        wanderer = null;
+        guard = null;
+        // Level one features the wanderer (the first hunter) plus 5 collectible
+        // coins as its win condition.
+        if (currentLevel == 1) {
+            wanderer = new Wanderer(grid);
+            // Plant 5 coins at random cells (never on a wall, never on the door,
+            // never on the cell the player originally started on).
+            coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
+                    COIN_COUNT);
+        }
+        // Level two features the guard (the second hunter). For now it only
+        // stands still and shows its span of vision; the trigger logic comes later.
+        else if (currentLevel == 2) {
+            guard = new Guard(grid);
+        }
         endDialogOpen = false;
     }
 
@@ -138,14 +154,21 @@ class GamePanel extends JPanel {
         addTimer(new Timer(64, e -> repaint()));
 
         // Moves the wanderer on its own pace, independent of the player's input.
+        // The wanderer only exists on level one, so the timers guard against null
+        // on other levels (the same timers keep running across level changes).
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
-            wanderer.step();
-            checkTouch();
+            if (wanderer != null) {
+                wanderer.step();
+                checkTouch();
+            }
         }));
 
         // The wanderer periodically tries to fire at the player when the player
         // is inside its span of vision (subject to its own 5s minimum interval).
         addTimer(new Timer(FIRE_CHECK_DELAY, e -> {
+            if (wanderer == null) {
+                return;
+            }
             Bullet b = wanderer.maybeFire(player.getRow(), player.getCol());
             if (b != null) {
                 bullets.add(b);
@@ -196,6 +219,9 @@ class GamePanel extends JPanel {
     // If the player is standing on the same cell as the wanderer, the touch
     // instantly drops the player's health to 0.
     private void checkTouch() {
+        if (wanderer == null) {
+            return;
+        }
         if (player.getRow() == wanderer.getRow()
                 && player.getCol() == wanderer.getCol()) {
             player.touchWanderer();
@@ -215,8 +241,13 @@ class GamePanel extends JPanel {
     // Win condition: the player collects a coin by stepping onto its cell. A
     // coin disappears once picked up and counts only once. When every planted
     // coin has been collected the player wins; pause the game and offer to
-    // restart the level or continue to the next one.
+    // restart the level or continue to the next one. The coin win condition only
+    // applies to level one (other levels have no planted coins), so skip it
+    // elsewhere to avoid an immediate empty-collection win.
     private void checkCoins() {
+        if (currentLevel != 1) {
+            return;
+        }
         int remaining = 0;
         for (Coin coin : coins) {
             if (!coin.isCollected() && coin.getRow() == player.getRow()
@@ -332,6 +363,7 @@ class GamePanel extends JPanel {
         drawBullets((Graphics2D) g);
         drawCoins((Graphics2D) g);
         drawWanderer((Graphics2D) g);
+        drawGuard((Graphics2D) g);
         drawPlayer((Graphics2D) g);
         // Draw the HUD (level, health bar + bullet revival bar) in the right panel
         drawHud((Graphics2D) g);
@@ -364,16 +396,20 @@ class GamePanel extends JPanel {
         drawBar(g, barX, y, barW, BAR_HEIGHT, health / 100.0, HEALTH_COLOR);
         y += BAR_HEIGHT + BAR_GAP;
 
-        // Bullet revival bar: full (5/5) right after a shot, counting down to 0
-        long total = wanderer.getFireIntervalMs();
-        long remaining = wanderer.getBulletCooldownMs();
-        double frac = total > 0 ? (double) remaining / total : 0.0;
-        String label = String.format("Bullet revival %.1f/%.1f s",
-                remaining / 1000.0, total / 1000.0);
-        g.setColor(HUD_TEXT_COLOR);
-        g.drawString(label, barX, y);
-        y += 14;
-        drawBar(g, barX, y, barW, BAR_HEIGHT, frac, REVIVAL_COLOR);
+        // Bullet revival bar: full (5/5) right after a shot, counting down to 0.
+        // This tracks the wanderer, which only exists on level one, so it is
+        // skipped when the wanderer is absent (e.g. on level two with the guard).
+        if (wanderer != null) {
+            long total = wanderer.getFireIntervalMs();
+            long remaining = wanderer.getBulletCooldownMs();
+            double frac = total > 0 ? (double) remaining / total : 0.0;
+            String label = String.format("Bullet revival %.1f/%.1f s",
+                    remaining / 1000.0, total / 1000.0);
+            g.setColor(HUD_TEXT_COLOR);
+            g.drawString(label, barX, y);
+            y += 14;
+            drawBar(g, barX, y, barW, BAR_HEIGHT, frac, REVIVAL_COLOR);
+        }
     }
 
     // Draws a rounded progress bar: a track filled by fillColor up to a fraction
@@ -423,12 +459,29 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws the wanderer as a 30x30 square centered within its grid cell
+    // Draws the wanderer as a 30x30 square centered within its grid cell (level
+    // one only; the wanderer is null on other levels, so this is skipped).
     private void drawWanderer(Graphics2D g) {
+        if (wanderer == null) {
+            return;
+        }
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
         int px = wanderer.getCol() * CELL_SIZE + offset;
         int py = wanderer.getRow() * CELL_SIZE + offset;
         g.setColor(WANDERER_COLOR);
+        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+    }
+
+    // Draws the guard as a 30x30 square centered within its grid cell (level two
+    // only; the guard is null on other levels, so this is skipped).
+    private void drawGuard(Graphics2D g) {
+        if (guard == null) {
+            return;
+        }
+        int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
+        int px = guard.getCol() * CELL_SIZE + offset;
+        int py = guard.getRow() * CELL_SIZE + offset;
+        g.setColor(GUARD_COLOR);
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
@@ -438,7 +491,7 @@ class GamePanel extends JPanel {
     private void drawGrid(Graphics2D g) {
         for (int r = 0; r < grid.getRows(); r++) {
             for (int c = 0; c < grid.getCols(); c++) {
-                if (grid.getCell(r, c) == Grid.FLOOR && wanderer.isInVision(r, c)) {
+                if (grid.getCell(r, c) == Grid.FLOOR && isInAnyVision(r, c)) {
                     g.setColor(VISION_COLOR);
                 } else {
                     g.setColor(colorFor(grid.getCell(r, c)));
@@ -446,6 +499,18 @@ class GamePanel extends JPanel {
                 g.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }
+    }
+
+    // True when the cell is inside the current level's hunter span of vision:
+    // the wanderer on level one, the guard on level two.
+    private boolean isInAnyVision(int r, int c) {
+        if (wanderer != null) {
+            return wanderer.isInVision(r, c);
+        }
+        if (guard != null) {
+            return guard.isInVision(r, c);
+        }
+        return false;
     }
 
     // Maps a cell character to its placeholder color

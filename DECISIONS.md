@@ -206,6 +206,39 @@ Result:      ACCEPT
 Verified by: User
 Went wrong:  Nothing
 
+### Entry 14 — <step 8>
+Prompt(s):   Refer to AGENTS.md and DECISIONS.md for more information about this project
+
+Level 1 is fundamentally complete. Before we move on to the next task, which is level 2, I only need one small fix: change where the guard stands to a normal cell (for level 1 we don’t need the guard, the guard is only needed in level 2). Also, the coin can never start where the door is.
+
+For level 2, we don’t need to deal with the wandered, but we need to deal with the guard.
+In the Guard.java file, modify the code regarding the following rule of the guard.java:
+It stands still, if nothing triggers it.
+The condition when it’s trigger is either:
+The player touches the key.
+The player appears in the span-of-vision of the guard. The span-of-vision logic works the same as the Wanderer.
+In the next step, we’ll focus on the span-of-vision rule first, and the “touch the key” later. For now, the trigger condition is not needed.
+For this level, a new map is introduced:
+
+"##########",
+"#P.......#",
+"#.###.#..#",
+"#...#.#..#",
+"#...#.#..#",
+"#.......##",
+"#.####...#",
+"#....#...#",
+"#..#.#...#",
+"#..#.###GD",
+"#..#.....#",
+"#..#.#.#.#",
+"##...#...#",
+"##########".
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing goes wrong, but this prompt takes Zoo Code 45 minutes to think, so from now on, I'll truncate the prompt and break down tasks to make it less task so that the thinking time isn't too long.
+
 
 
 
