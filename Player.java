@@ -33,6 +33,11 @@ class Player {
     // (coordinated in GamePanel) stops the guard from chasing.
     private boolean hasKey = false;
 
+    // True once the player has collected all 6 poisons (level three). This lets
+    // the player kill the wanderer by touch instead of dying, and starts the
+    // race-to-door with the guard.
+    private boolean hasPoison = false;
+
     /**
      * Creates a player on the given grid, locating the 'P' start cell and
      * converting it to floor.
@@ -180,5 +185,21 @@ class Player {
      */
     public boolean hasKey() {
         return hasKey;
+    }
+
+    /**
+     * Marks the player as poisoned (level three): after collecting all 6 poisons
+     * the player can kill the wanderer by touch instead of dying to it. Calling
+     * it repeatedly has no further effect.
+     */
+    public void takePoison() {
+        hasPoison = true;
+    }
+
+    /**
+     * @return true if the player has collected all the poisons
+     */
+    public boolean hasPoison() {
+        return hasPoison;
     }
 }
