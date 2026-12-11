@@ -86,6 +86,22 @@ class GamePanel extends JPanel {
     // recorded twice before buildWorld() clears it.
     private boolean endDialogOpen = false;
 
+    // The high-level panel state. The game opens on TITLE and only switches to
+    // PLAYING once the player presses Enter, at which point the movement timers
+    // and key input become active. There is no return to TITLE: a level restart
+    // or advance stays in PLAYING.
+    private enum GameState {
+        TITLE, PLAYING
+    }
+
+    private GameState state = GameState.TITLE;
+
+    // Title-screen colors: a dark backdrop with light centered text.
+    private static final Color TITLE_BG_COLOR = Color.decode("#14141a");
+    private static final Color TITLE_TEXT_COLOR = Color.decode("#f5f5f5");
+    private static final Color TITLE_GOAL_COLOR = Color.decode("#f1c40f");
+    private static final Color TITLE_CONTROLS_COLOR = Color.decode("#9aa0a6");
+
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
@@ -140,8 +156,11 @@ class GamePanel extends JPanel {
         // Moves the wanderer on its own pace, independent of the player's input.
         // The wanderer only exists on level one and three, so the logic guards
         // against null on other levels (the same timers keep running across
-        // level changes).
+        // level changes). The whole timer is a no-op while the title screen is up.
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
+            if (state != GameState.PLAYING) {
+                return;
+            }
             logic.stepWanderer();
             checkEnd();
         }));
@@ -150,19 +169,30 @@ class GamePanel extends JPanel {
         // player's input, while it is scanning/chasing. The guard only exists on
         // levels two and three, so the logic guards against null elsewhere.
         // During the race-to-door the guard does not advance here (it moves on
-        // player key presses instead).
+        // player key presses instead). No-op on the title screen.
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
+            if (state != GameState.PLAYING) {
+                return;
+            }
             logic.stepGuard();
             checkEnd();
         }));
 
         // The wanderer periodically tries to fire at the player when the player
         // is inside its span of vision (subject to its own 5s minimum interval).
-        addTimer(new Timer(FIRE_CHECK_DELAY, e -> logic.tryFire()));
+        // No-op on the title screen.
+        addTimer(new Timer(FIRE_CHECK_DELAY, e -> {
+            if (state == GameState.PLAYING) {
+                logic.tryFire();
+            }
+        }));
 
         // Advances every bullet one cell per tick, then removes bullets that
-        // touched a wall or hit the player.
+        // touched a wall or hit the player. No-op on the title screen.
         addTimer(new Timer(BULLET_STEP_DELAY, e -> {
+            if (state != GameState.PLAYING) {
+                return;
+            }
             logic.stepBullets();
             checkEnd();
         }));
@@ -195,8 +225,17 @@ class GamePanel extends JPanel {
 
     // Forwards a key press to the game logic, then resolves anything the move
     // latched: a win/lose condition or (after an S-skip into level three) the
-    // pending high-score board.
+    // pending high-score board. While the title screen is up, only Enter is
+    // honored (it starts level one); every other key is ignored so the world
+    // stays frozen.
     private void handleKey(int keyCode) {
+        if (state == GameState.TITLE) {
+            if (keyCode == KeyEvent.VK_ENTER) {
+                state = GameState.PLAYING;
+                repaint();
+            }
+            return;
+        }
         logic.handleKey(keyCode);
         checkEnd();
         maybeShowHighScoreTable();
@@ -292,6 +331,12 @@ class GamePanel extends JPanel {
     protected void paintComponent(Graphics g) {
         // This super call is required!
         super.paintComponent(g);
+        // On the title screen nothing in the world is drawn or moving: paint the
+        // title backdrop and text instead, then leave the game world untouched.
+        if (state == GameState.TITLE) {
+            drawTitleScreen((Graphics2D) g);
+            return;
+        }
         // Draw the grid of placeholder colored cells first, so sprites render on top
         drawGrid((Graphics2D) g);
         // Loop through sprites and call draw on each
@@ -309,6 +354,53 @@ class GamePanel extends JPanel {
         drawPlayer((Graphics2D) g);
         // Draw the HUD (level, health bar + bullet revival bar) in the right panel
         drawHud((Graphics2D) g);
+    }
+
+    // Draws the title screen: a dark backdrop with the game title in large
+    // centered text and the goal/controls in smaller centered text below it.
+    // Nothing in the game world is painted or advanced while this is shown.
+    private void drawTitleScreen(Graphics2D g) {
+        int w = getWidth();
+        int h = getHeight();
+        // Dark background fills the whole panel.
+        g.setColor(TITLE_BG_COLOR);
+        g.fillRect(0, 0, w, h);
+
+        // Vertical layout anchored around the panel's center.
+        int cx = w / 2;
+        int y = h / 3;
+
+        // Title in large text.
+        g.setFont(getFont().deriveFont(Font.BOLD, 64f));
+        g.setColor(TITLE_TEXT_COLOR);
+        drawCenteredString(g, "BROKEN BIRD", cx, y);
+
+        // Goal line.
+        y += 80;
+        g.setFont(getFont().deriveFont(Font.BOLD, 22f));
+        g.setColor(TITLE_GOAL_COLOR);
+        drawCenteredString(g, "COMPLETE 3 LEVELS OF THE GAME", cx, y);
+
+        // Controls block in smaller text, wrapped so the exact wording stays
+        // centered and readable across the panel width.
+        y += 44;
+        g.setFont(getFont().deriveFont(Font.PLAIN, 18f));
+        g.setColor(TITLE_CONTROLS_COLOR);
+        String[] controls = {
+                "PRESS ENTER TO START, PRESS ARROWS TO CONTROL THE PLAYER,",
+                "AND PRESS S TO SKIP LEVELS 1 AND 2."
+        };
+        for (String line : controls) {
+            drawCenteredString(g, line, cx, y);
+            y += 28;
+        }
+    }
+
+    // Draws a single string horizontally centered on x, using the current font.
+    private void drawCenteredString(Graphics2D g, String text, int cx, int y) {
+        FontMetrics fm = g.getFontMetrics();
+        int x = cx - fm.stringWidth(text) / 2;
+        g.drawString(text, x, y);
     }
 
     // Draws the right-hand HUD: the current level, a health progress bar and a
@@ -412,7 +504,7 @@ class GamePanel extends JPanel {
     private void drawHudHighScores(Graphics2D g, int barX, int barW, int hudH) {
         // Compact row count so the board fits under the level-three bars within the
         // maze height without overlapping them.
-        final int MAX_ROWS = 5;
+        final int MAX_ROWS = 11;
         final int ROW_H = 16;
         List<String> board = HighScoreTable.currentBoard();
         int tableH = ROW_H * (MAX_ROWS + 1); // header + rows

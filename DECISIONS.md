@@ -15,12 +15,12 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 7 | Restart feature | test + run | yes |
 | 8 | Second level: monster (chase if detected player) + lose condition | run + test | yes |
 | 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | yes |
-| 10 | Title screen + status line | eyes | no |
+| 10 | Title screen + status line | eyes | yes |
 | 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | yes |
 | 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | yes |
 | 13 | Animation + hit and pickup effects | eyes + run | no |
 | 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | yes |
-| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | no |
+| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | yes |
 
 
 ## Tour for the grader
@@ -69,6 +69,7 @@ Went wrong:  Zoo change my original design of the grid. Also, Zoo did not follow
 
 ### Entry 3 — <step 1>
 Prompt(s):   The grid that you copy is different from the original grid. In specific, in 10th row. The file Grid.java is strictly about the grid only: no java.awt or Swing imports in Grid. The  coloring should be done in GamePanel.java. Furthermore, please refer to AGENTS.md for how to write code and note.
+
 Result:      ACCEPT
 Verified by: Running the code to see the outcome.
 Went wrong:  Nothing.
@@ -527,7 +528,7 @@ Create the file GameLogic.java. No features will be implemented in this step. Th
 
 Result:      ACCEPT
 Verified by: Running
-Went wrong:  Nothing, the compile error is still there, but it's because the only task I ask for this step is to seperate the GameLogic.java from the GamePanel.java.
+Went wrong:  Nothing, the runtime error is still there, but it's because the only task I ask for this step is to seperate the GameLogic.java from the GamePanel.java, not resolving the error.
 
 ### Entry 34 — <step 15>
 Prompt(s):   Refer to AGENTS.md for more information about this project
@@ -537,18 +538,28 @@ Also, when I meant the table shows, what I meant is it should be showsn alongsid
 Add a mechanism to sort the text by name when there are two entry with the same time.
 The level should also stops at level 3 only, there should be no level 4.
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
 
 ### Entry 35 — <step 10>
 Prompt(s):   Refer to AGENTS.md for more information about this project
 
+Create a title screen that appears when the game first starts, before Level 1 begins.
+There are some requirements for the title screen:
+    - The title screen should be implemented in GamePanel.java using a game state (TITLE and PLAYING). (No Swing or AWT components). 
+    - The title screen should have a dark background. The game title should be displayed in large, centered text, while the goal and control instructions should be displayed below it in smaller, centered text
+    - Use the following exact wording.
+        - Title: BROKEN BIRD
+        - Goal: COMPLETE 3 LEVELS OF THE GAME
+        - Controls: PRESS ENTER TO START, PRESS ARROWS TO CONTROL THE PLAYER, AND PRESS S TO SKIP LEVELS 1 AND 2.
+    - While the title screen is active, nothing in the game world should move or change.
 
+I will run Main.java to check the maze
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
 
 ### Entry 36 — <step 13>
 Prompt(s):   
