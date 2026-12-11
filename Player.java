@@ -10,7 +10,7 @@
  * the player start no longer occupies a special map character.
  *
  * @author vu118
- * @version Dec 8, 2026
+ * @version Dec 10, 2026
  */
 class Player {
 

@@ -15,11 +15,11 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 7 | Restart feature | test + run | yes |
 | 8 | Second level: monster (chase if detected player) + lose condition | run + test | yes |
 | 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | yes |
-| 10 | Title screen + status line | eyes |
-| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | no |
-| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | no |
+| 10 | Title screen + status line | eyes | no |
+| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | yes |
+| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | yes |
 | 13 | Animation + hit and pickup effects | eyes + run | no |
-| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | no |
+| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | yes |
 | 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | no |
 
 
@@ -411,6 +411,148 @@ Currently, the race condition starts when the player picks up 6 poisons, when it
 
 I will use java Main.java to test. You may modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
 
-Result:      
+Result:      ACCEPT
 Verified by: Running
+Went wrong:  Nothing
+
+### Entry 26 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I just added Keys.png, Poison.png, Wall.png, Wall3.png, Tiles12.png and Tiles3.png
+
+Using PixelSprite.java and implement in GamePanel.java:
+- Replace current design of key by Keys.png
+- Replace current design of poison by Poison.png
+- Replace current design of wall in level 1 and 2 by Wall.png
+- Replace current design of wall in level 3 by Wall3.png
+- Replace current design of floor in level 1 and 2 by Tiles12.png
+- Replace current design of floor in level 3 by Tiles3.png
+
+Before you implement the design, please check if the design compile to those role:
+- Design of walls and tire have to be strictly correct with the initial size.
+- Design of poison and key do not have to adhere the initial design. However, they must have their size smaller than the floor size in pixels.
+
+I will test the design by running java Main.java.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  The Wall.png and the Tiles12.png did not qualify the requirement.
+
+### Entry 27 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I just added new Wall.png, Tiles12.png
+
+Using PixelSprite.java and implement in GamePanel.java:
+- Replace current design of wall in level 1 and 2 by Wall.png
+- Replace current design of floor in level 1 and 2 by Tiles.png
+
+I Know that they are 40 x 40 so please scale them to 36 x 36 and apply to all of the walls and floors.
+
+I will test the design by running java Main.java.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing (except that the design looks so ugly)
+
+### Entry 28 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+For level 3, please add a bar where a is shows the number of poison collected: Every times a poison is collected, the bar shows (number of poisons) / 6, with the maximum of 6 poisons. After 6 poisons was collected, the bar will dissappear and shows a status: poison can be activated to kill the wanderer.
+
+Can you uninstall the wall from all the levels, and use the tiles only?
+
+Result:      REJECT
+Verified by: Running
+Went wrong:  The second request was ambigious, and that led to Zoo Code thinking what I want was to replace the wall with another tiles.png image, since I have two tiles.png and tiles12.png.
+
+### Entry 29 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I want the wall to keep being the wall, but stop using wall.png to illustrate the wall, instead using the original method to portray the wall, like the currect wall in level 3
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 30 — <step 14>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+From the start, create a file HighScore.text. The purpose of this file is to record the top 10 score for level 3.
+
+When level 3 starts, include a timer in the side bar that shows how long the level 3 has begun. Record it in the HighScore.text and sort from the shortest time to the longest time.
+
+Result:      ACCEPT
+Verified by: Reading the code
+Went wrong:  Nothing
+
+### Entry 31 — <step 14>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Create a new class called HighScoreTable.java (not swing or awt, those should be handled in GamePanel.java). This will be the file that is responsible for the logic of the HighScore. There are sone rule about the high score:
+    - The high score only counts when the player win the game. In the case when the player stop the game when they haven't won yet, or lose, don't record the game.
+    - If the player wins the game, there should be a pop-up text that ask the player to type in their name. Then, the time and the name should be stored in HighScore.text in the format: [time] [name] as one line. For the next entry use another line.
+    - Create a Memory.java (pure logic). Everytime HighScore.txt receive a new entry, it should be parsed into Memory.java. There, Memory.java will sort the time from the shortest time to the longest time and the type back in HighScore.txt. Notice: If this has been implemented one way or another in the code, please ask my permission before implementing it.
+
+Result:      ACCEPT
+Verified by: Reading the code
+Went wrong:  From my point of view, nothing go wrong. But the next prompt will verify my concern.
+
+### Entry 32 — <step 15>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+In GamePanel.java, when level three starts, shows the table that has the following format:
+
+| # | Time | Name | 
+|---|------|--------|
+| 1 | Time 1 | Name 1 | 
+| 2 | Time 2 | Name 2 |
+| 3 | Time 3 | Name 3 |
+| 4 | Time 4 | Name 4 |
+| . | ...... | ...... |
+| 10 | Time 10 | Name 10 |
+
+The table should be updated after every restart if needed.
+
+Before implementing this feature, answer me one question: Is the current file remembering the time even after the program ended?
+
+Result:      REJECT
+Verified by: Running
+Went wrong:  Runtime error
+
+### Entry 33 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Create the file GameLogic.java. No features will be implemented in this step. The only thing in this step is seperate the game logic from GamePanel.java so GamePanel.java is purely about art and animation only.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing, the compile error is still there, but it's because the only task I ask for this step is to seperate the GameLogic.java from the GamePanel.java.
+
+### Entry 34 — <step 15>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+There's currently a compile error regarding the tiles3.png. Please fix that.
+Also, when I meant the table shows, what I meant is it should be showsn alongside the bar, not as a pop-up that only shows when level 3 starts.
+Add a mechanism to sort the text by name when there are two entry with the same time.
+The level should also stops at level 3 only, there should be no level 4.
+
+Result:      
+Verified by: 
+Went wrong:  
+
+### Entry 35 — <step 10>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+
+
+Result:      
+Verified by: 
+Went wrong:  
+
+### Entry 36 — <step 13>
+Prompt(s):   
+
+Result:      
+Verified by: 
 Went wrong:  

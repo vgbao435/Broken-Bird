@@ -2,16 +2,21 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * GamePanel class
- * A class that extends JPanel
- * Constructor sets background color, initializes the sprite array, and starts
- * an animation timer
+ * The Swing view of the game: it owns the animation timers, all drawing
+ * (maze, sprites, pickups, HUD) and the dialogs (end-of-level choices,
+ * high-score board, score prompt). Every game rule - world setup, movement,
+ * win/lose conditions - lives in GameLogic; this panel drives that logic from
+ * its timers and key listener and only reads it through getters while
+ * painting.
  *
  * @author vu118
- * @version Dec 10, 2026
+ * @version Dec 11, 2026
  */
 
 class GamePanel extends JPanel {
@@ -45,8 +50,6 @@ class GamePanel extends JPanel {
     private static final Color KEY_COLOR = Color.decode("#9b59b6");
     // Color for a poison
     private static final Color POISON_COLOR = Color.decode("#e91e63");
-    // Number of coins to plant for the level-one win condition
-    private static final int COIN_COUNT = 5;
 
     // Pixel width reserved to the right of the maze for the HUD (health bar and
     // bullet revival bar). The maze itself still draws from x = 0, so the grid's
@@ -71,61 +74,52 @@ class GamePanel extends JPanel {
     // the world is rebuilt (restart or next level).
     private final ArrayList<Timer> timers = new ArrayList<>();
 
-    // The maze grid drawn behind the sprites. Re-created on every level reset so
-    // the 'P' and 'W' start cells (and the planted coins) come back fresh.
-    private Grid grid;
+    // The pure game rules (world, movement, win/lose checks). Every timer and
+    // the key listener simply forward here; the panel only draws what it finds
+    // through the getters.
+    private final GameLogic logic;
 
-    // The player moving on the grid
-    private Player player;
-
-    // The wanderer moving on the grid (levels one and three; null on other levels)
-    private Wanderer wanderer;
-
-    // The guard standing on the grid (levels two and three; null on other levels).
-    // It spots and chases the player; once the key is taken it races to the door.
-    private Guard guard;
-
-    // The door cell's coordinates on the grid (level two only; -1 when absent).
-    // Used to decide the race-to-door outcome once the key has been taken.
-    private int doorRow = -1;
-    private int doorCol = -1;
-
-    // The key planted on the grid (level two only; null on other levels). Taking
-    // it stops the guard from chasing.
-    private Key key;
-
-    // The live bullets currently traveling across the grid
-    private ArrayList<Bullet> bullets;
-
-    // The planted coins for the level-one win condition (collect all to win)
-    private ArrayList<Coin> coins;
-
-    // The poison sequence for level three: six poisons shown one at a time
-    // (null on other levels)
-    private Poison poison;
-
-    // The level currently being played (1 = first hunter / coins). Levels 1 and 2
-    // share the same maze grid, so advancing simply rebuilds the world and lets
-    // the level logic grow later.
-    private int currentLevel = 1;
-
-    // True while the end-of-level dialog is open, so the win/lose check only
-    // fires once even if several timers tick before the player answers.
+    // True while the end-of-level dialog is open, so endLevel() runs exactly
+    // once per level end even if already-queued timer events tick during the
+    // modal dialog. The logic's own latch (GameLogic.isLevelEnded) stays set
+    // the whole time, so movement input is ignored and the outcome cannot be
+    // recorded twice before buildWorld() clears it.
     private boolean endDialogOpen = false;
 
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
 
+    // Static image assets loaded through PixelSprite. Keys.png and Poison.png
+    // draw the key and the currently visible poison. Every level's floor uses the
+    // same Tiles12.png art (see tileImg12), so no separate Tiles3.png is needed.
+    private PixelSprite tile12Sprite;
+    private PixelSprite keySprite;
+    private PixelSprite poisonSprite;
+
+    // Pre-scaled 36x36 copy of the floor art (from the 40x40 Tiles12.png). Built
+    // once in the constructor and reused on every level (1-3), so drawGrid just
+    // blits a same-size image instead of resizing on every cell every frame.
+    private BufferedImage tileImg12;
+
     public GamePanel(Color color) {
         sprites = new ArrayList<>();
         // Build the first level's world (grid + player + wanderer + coins).
-        buildWorld();
+        logic = new GameLogic();
+        // Load the static image assets (walls, floors, key, poison) once.
+        tile12Sprite = new PixelSprite("Tiles12.png", 0, 0);
+        keySprite = new PixelSprite("Keys.png", 0, 0);
+        poisonSprite = new PixelSprite("Poison.png", 0, 0);
+        // Pre-scale the level 1-2 wall and floor art from 40x40 to the 36x36 cell
+        // size once, so drawGrid blits same-size images instead of resizing on
+        // every cell on every repaint.
+        tileImg12 = tile12Sprite.getScaledImage(CELL_SIZE, CELL_SIZE);
         setFocusable(true);
         setBackground(color);
-        setPreferredSize(new Dimension(grid.getCols() * CELL_SIZE + HUD_WIDTH,
-                grid.getRows() * CELL_SIZE));
+        setPreferredSize(new Dimension(
+                logic.getGrid().getCols() * CELL_SIZE + HUD_WIDTH,
+                logic.getGrid().getRows() * CELL_SIZE));
 
-        // Route arrow-key presses to the player's move methods
+        // Route arrow-key presses to the game logic
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -136,125 +130,41 @@ class GamePanel extends JPanel {
         startTimers();
     }
 
-    // Creates a brand-new world for the current level: a fresh grid (so the 'P'
-    // and 'W' start markers are present again), the player and wanderer that
-    // locate themselves on it, an empty bullet list, and 5 newly planted coins.
-    private void buildWorld() {
-        grid = new Grid(currentLevel);
-        player = new Player(grid);
-        bullets = new ArrayList<>();
-        coins = new ArrayList<>();
-        wanderer = null;
-        guard = null;
-        key = null;
-        poison = null;
-        // Level one features the wanderer (the first hunter) plus 5 collectible
-        // coins as its win condition.
-        if (currentLevel == 1) {
-            wanderer = new Wanderer(grid);
-            // Plant 5 coins at random cells (never on a wall, never on the door,
-            // never on the cell the player originally started on).
-            coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
-                    COIN_COUNT);
-        }
-        // Level two features the guard (the second hunter). It spots and chases
-        // the player until the key is taken; then it races the player to the door.
-        else if (currentLevel == 2) {
-            guard = new Guard(grid);
-            // Plant the key on a random cell that is not a wall, the door, the
-            // guard's cell, and not inside the top-left quarter of the map.
-            key = Key.plant(grid, guard.getRow(), guard.getCol());
-            // Locate the door cell so the race outcome can be checked.
-            locateDoor();
-        }
-        // Level three features both hunters: the wanderer (the first hunter, with
-        // its random walk, span of vision, and bullets) and the guard (the second
-        // hunter, with its spot-and-chase behavior). They behave exactly as coded in
-        // levels one and two. It also introduces the poison sequence: six poisons
-        // planted up front but revealed one at a time (the next appears only after
-        // the current one is collected).
-        else if (currentLevel == 3) {
-            wanderer = new Wanderer(grid);
-            guard = new Guard(grid);
-            poison = new Poison(grid, player.getStartRow(), player.getStartCol());
-            // The door race (level three) also needs the door cell located.
-            locateDoor();
-        }
-        endDialogOpen = false;
-    }
-
-    // Scans the grid for the door cell ('D') and remembers its coordinates in
-    // doorRow/doorCol so the race-to-door outcome can be checked. Sets both to
-    // -1 when the maze has no door.
-    private void locateDoor() {
-        doorRow = -1;
-        doorCol = -1;
-        outer: for (int r = 0; r < grid.getRows(); r++) {
-            for (int c = 0; c < grid.getCols(); c++) {
-                if (grid.getCell(r, c) == Grid.DOOR) {
-                    doorRow = r;
-                    doorCol = c;
-                    break outer;
-                }
-            }
-        }
-    }
-
     // Creates and starts the Swing timers that animate the game. Each timer
-    // reads the current player/wanderer/bullets fields when it fires, so a
-    // rebuilt world is picked up automatically after a restart.
+    // forwards to the game logic, so a rebuilt world is picked up automatically
+    // after a restart (the logic always acts on its current fields).
     private void startTimers() {
         // Repaint loop
         addTimer(new Timer(64, e -> repaint()));
 
         // Moves the wanderer on its own pace, independent of the player's input.
-        // The wanderer only exists on level one, so the timers guard against null
-        // on other levels (the same timers keep running across level changes).
+        // The wanderer only exists on level one and three, so the logic guards
+        // against null on other levels (the same timers keep running across
+        // level changes).
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
-            if (wanderer != null) {
-                wanderer.step();
-                checkTouch();
-            }
+            logic.stepWanderer();
+            checkEnd();
         }));
 
         // Moves the guard on the same pace as the wanderer, independent of the
         // player's input, while it is scanning/chasing. The guard only exists on
-        // level two, so the timer guards against null on other levels. After it
-        // steps, re-check for a touch so a guard that walks onto the player drops
-        // health to 0. During the race-to-door the guard's step() is a no-op (it
-        // moves on player key presses instead), so the timer never advances it.
+        // levels two and three, so the logic guards against null elsewhere.
+        // During the race-to-door the guard does not advance here (it moves on
+        // player key presses instead).
         addTimer(new Timer(WANDERER_STEP_DELAY, e -> {
-            if (guard != null) {
-                guard.step(player.getRow(), player.getCol());
-                checkTouch();
-            }
+            logic.stepGuard();
+            checkEnd();
         }));
 
         // The wanderer periodically tries to fire at the player when the player
         // is inside its span of vision (subject to its own 5s minimum interval).
-        addTimer(new Timer(FIRE_CHECK_DELAY, e -> {
-            if (wanderer == null) {
-                return;
-            }
-            Bullet b = wanderer.maybeFire(player.getRow(), player.getCol());
-            if (b != null) {
-                bullets.add(b);
-            }
-        }));
+        addTimer(new Timer(FIRE_CHECK_DELAY, e -> logic.tryFire()));
 
         // Advances every bullet one cell per tick, then removes bullets that
         // touched a wall or hit the player.
         addTimer(new Timer(BULLET_STEP_DELAY, e -> {
-            for (Bullet b : bullets) {
-                b.step();
-                if (b.isAlive() && b.getRow() == player.getRow()
-                        && b.getCol() == player.getCol()) {
-                    player.hitByBullet();
-                    b.kill();
-                    checkLose();
-                }
-            }
-            bullets.removeIf(b -> !b.isAlive());
+            logic.stepBullets();
+            checkEnd();
         }));
 
         // The repaint timer keeps the window alive, so closing the window must
@@ -283,227 +193,93 @@ class GamePanel extends JPanel {
         repaint();
     }
 
-    // If the player is standing on the same cell as a hunter, the touch instantly
-    // drops the player's health to 0. Both hunters are checked because either can
-    // occupy the player's cell: the wanderer (levels one and three) and the guard
-    // (levels two and three). While the guard is racing to the door its
-    // kill-on-touch rule is suspended; the door arrival order decides the outcome
-    // instead (see checkDoorRace). A dead wanderer no longer kills anyone. The
-    // exception is level three's poison rule: once the player has collected all
-    // six poisons, touching the wanderer kills it instead of the player. That
-    // kill is also what starts level three's race-to-door: the guard abandons its
-    // spot-and-chase routine the moment the wanderer dies (see checkDoorRace).
-    private void checkTouch() {
-        if (wanderer != null && !wanderer.isDead()
-                && player.getRow() == wanderer.getRow()
-                && player.getCol() == wanderer.getCol()) {
-            if (player.hasPoison()) {
-                wanderer.die();
-                // The wanderer is poisoned to death: this is the cue for the guard
-                // to stop chasing and start the race to the door.
-                if (guard != null) {
-                    guard.stopChasing();
-                }
-            } else {
-                player.touchWanderer();
-                checkLose();
-            }
-        }
-        if (guard != null && !guard.isRacing()
-                && player.getRow() == guard.getRow()
-                && player.getCol() == guard.getCol()) {
-            player.touchGuard();
-            checkLose();
+    // Forwards a key press to the game logic, then resolves anything the move
+    // latched: a win/lose condition or (after an S-skip into level three) the
+    // pending high-score board.
+    private void handleKey(int keyCode) {
+        logic.handleKey(keyCode);
+        checkEnd();
+        maybeShowHighScoreTable();
+    }
+
+    // If the game logic has latched a win/lose outcome, run the end-of-level
+    // flow exactly once (already-queued timer events see the cleared flag and
+    // do nothing).
+    private void checkEnd() {
+        if (logic.isLevelEnded()) {
+            endLevel();
         }
     }
 
-    // Race-to-door outcome (levels two and three). After the key is taken (level
-    // two) the guard
-    // advances one BFS step per player key press. If the player stands on the door
-    // the player wins (reaching it at the same time as the guard also counts as a
-    // win); if the guard is on the door first the player loses.
-    private void checkDoorRace() {
-        if (guard == null || !guard.isRacing() || doorRow < 0) {
-            return;
-        }
-        boolean playerAtDoor = player.getRow() == doorRow
-                && player.getCol() == doorCol;
-        if (playerAtDoor) {
-            endLevel(true);
-        } else if (guard.atDoor()) {
-            endLevel(false);
-        }
-    }
-
-    // Lose condition: the player loses when health reaches 0. Instead of exiting
-    // the program (which prevented reaching later levels), pause the game and
-    // ask the player whether to restart this level.
-    private void checkLose() {
-        if (player.getHealth() <= 0) {
-            endLevel(false);
-        }
-    }
-
-    // Win condition: the player collects a coin by stepping onto its cell. A
-    // coin disappears once picked up and counts only once. When every planted
-    // coin has been collected the player wins; pause the game and offer to
-    // restart the level or continue to the next one. The coin win condition only
-    // applies to level one (other levels have no planted coins), so skip it
-    // elsewhere to avoid an immediate empty-collection win.
-    private void checkCoins() {
-        if (currentLevel != 1) {
-            return;
-        }
-        int remaining = 0;
-        for (Coin coin : coins) {
-            if (!coin.isCollected() && coin.getRow() == player.getRow()
-                    && coin.getCol() == player.getCol()) {
-                coin.collect();
-            }
-            if (!coin.isCollected()) {
-                remaining++;
-            }
-        }
-        if (remaining == 0) {
-            endLevel(true);
-        }
-    }
-
-    // Pickup condition: when the player steps onto the key's cell the key is
-    // taken (it disappears from the map) and the guard switches into the
-    // race-to-door mode: it stops chasing the player and instead walks the
-    // shortest BFS path to the door, advancing one cell per player key press.
-    // The key only exists on level two, so this is a no-op when it is absent.
-    private void checkKey() {
-        if (key == null || key.isTaken()) {
-            return;
-        }
-        if (player.getRow() == key.getRow() && player.getCol() == key.getCol()) {
-            key.take();
-            player.takeKey();
-            if (guard != null) {
-                guard.stopChasing();
-            }
-        }
-    }
-
-    // Pickup condition (level three only): when the player steps onto the
-    // currently visible poison, it is counted as picked up and the next poison
-    // appears. Only one poison is ever on the map at a time, and once all six
-    // are collected none appears. The poison is null on other levels, so this
-    // is a no-op there. When the sixth poison is collected, the player becomes
-    // poisoned: touching the wanderer now kills it. The race-to-door with the
-    // guard is NOT started here; it starts only when the wanderer is actually
-    // killed by that touch (see checkTouch).
-    private void checkPoison() {
-        if (poison == null) {
-            return;
-        }
-        poison.update(player.getRow(), player.getCol());
-        if (poison.isAllCollected() && !player.hasPoison()) {
-            player.takePoison();
+    // If a level-three world was just built, start its run clock. The high-score
+    // board is no longer a blocking popup; it is drawn inline in the HUD (see
+    // drawHud), so timing begins as soon as the level-three world exists.
+    private void maybeShowHighScoreTable() {
+        if (logic.consumeHighScoreTableRequest()) {
+            logic.beginLevel3Timing();
         }
     }
 
     // Handles the end of a level. Stops the timers, then shows a button popup.
-    // On a win the player can advance to the next level or replay this one; on a
+    // On a win the player can advance to the next level or replay this one, except
+    // on the final level three where there is no next level (only a replay). On a
     // loss the only option is to replay. The world is rebuilt and the timers
     // resumed so play can continue instead of the program terminating.
-    private void endLevel(boolean won) {
+    private void endLevel() {
         // Guard against re-entry while the dialog is already open.
         if (endDialogOpen) {
             return;
         }
         endDialogOpen = true;
+        boolean won = logic.isLevelWon();
         stopTimers();
 
         if (won) {
-            Object[] options = { "Continue to next level", "Restart level" };
-            int choice = JOptionPane.showOptionDialog(this,
-                    "You cleared level " + currentLevel + "!\n"
-                            + "Continue to the next level or restart it?",
-                    "Level " + currentLevel + " complete",
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                    null, options, options[0]);
-            if (choice == 0) {
-                currentLevel++;
+            // A winning level-three run is the only one recorded to the high score.
+            // Prompt the player for a name (Swing stays here in GamePanel), then
+            // hand the time and name to HighScoreTable, which writes the
+            // "[time] [name]" line and lets Memory re-sort the board (fastest first).
+            if (logic.getCurrentLevel() == 3) {
+                promptAndRecordScore(logic.getElapsedMs());
+            }
+            // Level three is the last level, so a win there ends the game: offer
+            // only a replay rather than a "next level" that does not exist.
+            if (logic.getCurrentLevel() >= GameLogic.MAX_LEVEL) {
+                JOptionPane.showOptionDialog(this,
+                        "You beat the final level " + logic.getCurrentLevel()
+                                + "!\nThanks for playing.",
+                        "Level " + logic.getCurrentLevel() + " complete",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                        null, new Object[] { "Restart level" }, "Restart level");
+            } else {
+                Object[] options = { "Continue to next level", "Restart level" };
+                int choice = JOptionPane.showOptionDialog(this,
+                        "You cleared level " + logic.getCurrentLevel() + "!\n"
+                                + "Continue to the next level or restart it?",
+                        "Level " + logic.getCurrentLevel() + " complete",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                        null, options, options[0]);
+                if (choice == 0) {
+                    logic.advanceLevel();
+                }
             }
         } else {
             Object[] options = { "Restart level" };
             JOptionPane.showOptionDialog(this,
-                    "You failed level " + currentLevel + ".\n"
+                    "You failed level " + logic.getCurrentLevel() + ".\n"
                             + "Would you like to restart the level?",
-                    "Level " + currentLevel + " failed",
+                    "Level " + logic.getCurrentLevel() + " failed",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
                     null, options, options[0]);
         }
 
-        // Rebuild the world (for the new or replayed level) and resume play.
-        buildWorld();
+        // Rebuild the world (this also clears the logic's latched outcome) and
+        // resume play, then allow the next level end to be handled.
+        logic.buildWorld();
+        maybeShowHighScoreTable();
         resumeTimers();
         requestFocusInWindow();
-    }
-
-    // Translates an arrow key code into the matching player move
-    private void handleKey(int keyCode) {
-        // Ignore movement input while the end-of-level dialog is open.
-        if (endDialogOpen) {
-            return;
-        }
-        // Remember the player's position and whether the race was already running
-        // before this key press, so the guard advances only on a real movement
-        // turn that happens after the key has been collected.
-        int preRow = player.getRow();
-        int preCol = player.getCol();
-        boolean wasRacing = guard != null && guard.isRacing();
-        boolean arrow = true;
-        switch (keyCode) {
-            case KeyEvent.VK_UP:
-                player.moveUp();
-                break;
-            case KeyEvent.VK_DOWN:
-                player.moveDown();
-                break;
-            case KeyEvent.VK_LEFT:
-                player.moveLeft();
-                break;
-            case KeyEvent.VK_RIGHT:
-                player.moveRight();
-                break;
-            case KeyEvent.VK_S:
-                skipLevel();
-                arrow = false;
-                break;
-            default:
-                arrow = false;
-                break;
-        }
-        checkTouch();
-        checkCoins();
-        checkKey();
-        checkPoison();
-        // Advance the racing guard one BFS cell, then resolve the race outcome,
-        // only when this key press was a genuine movement turn:
-        // - it was an arrow key,
-        // - the player actually changed cell (a bump into a wall is not a move),
-        // - the race was already running before this press, so the very move that
-        // collects the key does not also move the guard.
-        boolean moved = player.getRow() != preRow || player.getCol() != preCol;
-        if (arrow && wasRacing && moved && guard != null && guard.isRacing()) {
-            guard.raceStep();
-            checkDoorRace();
-        }
-    }
-
-    // Skip feature: pressing S advances from level 1 to 2 or from level 2 to 3.
-    // Level 3 is not skippable, so the key is ignored there. buildWorld() rebuilds
-    // a fresh world for the new level and the running timers pick it up
-    // automatically because they read the current fields each tick.
-    private void skipLevel() {
-        if (currentLevel < 3) {
-            currentLevel++;
-            buildWorld();
-        }
+        endDialogOpen = false;
     }
 
     // Method to add sprites to the game panel
@@ -539,6 +315,7 @@ class GamePanel extends JPanel {
     // bullet revival countdown bar. All read live from the model, so the 64ms
     // repaint timer keeps them refreshed.
     private void drawHud(Graphics2D g) {
+        Grid grid = logic.getGrid();
         int x0 = grid.getCols() * CELL_SIZE;
         int hudH = grid.getRows() * CELL_SIZE;
         // Background panel to the right of the maze
@@ -552,11 +329,11 @@ class GamePanel extends JPanel {
         g.setFont(getFont().deriveFont(Font.BOLD, 14f));
 
         // Current level indicator
-        g.drawString("Level " + currentLevel, barX, y);
+        g.drawString("Level " + logic.getCurrentLevel(), barX, y);
         y += BAR_GAP;
 
         // Health bar: filled in proportion to current health (out of 100)
-        int health = player.getHealth();
+        int health = logic.getPlayer().getHealth();
         g.drawString("Health " + health + "/100", barX, y);
         y += 14;
         drawBar(g, barX, y, barW, BAR_HEIGHT, health / 100.0, HEALTH_COLOR);
@@ -565,6 +342,7 @@ class GamePanel extends JPanel {
         // Bullet revival bar: full (5/5) right after a shot, counting down to 0.
         // This tracks the wanderer, which only exists on level one, so it is
         // skipped when the wanderer is absent (e.g. on level two with the guard).
+        Wanderer wanderer = logic.getWanderer();
         if (wanderer != null) {
             long total = wanderer.getFireIntervalMs();
             long remaining = wanderer.getBulletCooldownMs();
@@ -575,6 +353,99 @@ class GamePanel extends JPanel {
             g.drawString(label, barX, y);
             y += 14;
             drawBar(g, barX, y, barW, BAR_HEIGHT, frac, REVIVAL_COLOR);
+            y += BAR_HEIGHT + BAR_GAP;
+        }
+
+        // Poison collection bar (level three only): every poison picked up moves
+        // the bar by one sixth, labeled "(n) / 6". Once all six poisons are in,
+        // the bar disappears and a status line explains that the poison can now
+        // be activated (by touching the wanderer) to kill it.
+        Poison poison = logic.getPoison();
+        if (poison != null) {
+            if (!poison.isAllCollected()) {
+                int count = poison.getCollectedCount();
+                g.setColor(HUD_TEXT_COLOR);
+                g.drawString("Poison " + count + "/" + Poison.TOTAL, barX, y);
+                y += 14;
+                drawBar(g, barX, y, barW, BAR_HEIGHT,
+                        (double) count / Poison.TOTAL, POISON_COLOR);
+            } else {
+                g.setColor(POISON_COLOR);
+                g.drawString("Poison ready:", barX, y);
+                y += 16;
+                g.drawString("touch the wanderer", barX, y);
+                y += 16;
+                g.drawString("to kill it", barX, y);
+            }
+        }
+
+        // Level-three elapsed timer: shows how long the current level-three run has
+        // been going. It refreshes with the repaint loop and is the value recorded
+        // to HighScore.text when the level is won.
+        if (logic.getCurrentLevel() == 3 && logic.getLevel3StartTime() > 0) {
+            y += BAR_GAP;
+            long elapsed = logic.getElapsedMs();
+            g.setColor(HUD_TEXT_COLOR);
+            g.drawString("Time " + formatTime(elapsed), barX, y);
+        }
+
+        // High-score board (level three only): drawn inline in the HUD, anchored to
+        // its bottom, so it is visible alongside the bars throughout the run rather
+        // than as a one-time popup. It re-reads HighScore.text on every repaint, so
+        // a newly recorded win appears immediately.
+        if (logic.getCurrentLevel() == 3) {
+            drawHudHighScores(g, barX, barW, hudH);
+        }
+    }
+
+    // Draws the high-score board inside the HUD, anchored to the bottom of the
+    // panel. The board is read fresh from disk through
+    // HighScoreTable.currentBoard()
+    // (each line is "mm:ss.d Name", already sorted fastest-first, ties broken by
+    // name, by Memory). A compact set of ranked rows is shown so the table fits
+    // under the other level-three bars; the table is separated
+    // from
+    // the bars above it by a horizontal rule. Because this runs from drawHud on
+    // every
+    // 64ms repaint, the board stays on screen the whole level-three run and updates
+    // after every restart without any dialog.
+    private void drawHudHighScores(Graphics2D g, int barX, int barW, int hudH) {
+        // Compact row count so the board fits under the level-three bars within the
+        // maze height without overlapping them.
+        final int MAX_ROWS = 5;
+        final int ROW_H = 16;
+        List<String> board = HighScoreTable.currentBoard();
+        int tableH = ROW_H * (MAX_ROWS + 1); // header + rows
+        int top = hudH - tableH - HUD_PAD;
+        // Separator rule above the board.
+        g.setColor(HUD_TRACK_COLOR);
+        g.drawLine(barX, top - 8, barX + barW, top - 8);
+        // Header row.
+        g.setColor(HUD_TEXT_COLOR);
+        Font headerFont = getFont().deriveFont(Font.BOLD, 12f);
+        Font rowFont = getFont().deriveFont(Font.PLAIN, 11f);
+        g.setFont(headerFont);
+        int ty = top + ROW_H - 4;
+        g.drawString("#", barX, ty);
+        g.drawString("Time", barX + 22, ty);
+        g.drawString("Name", barX + 90, ty);
+        // Data rows (ranks 1..MAX_ROWS), padded with dotted placeholders.
+        g.setFont(rowFont);
+        for (int i = 0; i < MAX_ROWS; i++) {
+            int ry = ty + (i + 1) * ROW_H;
+            String time;
+            String name;
+            if (i < board.size()) {
+                String[] parts = board.get(i).trim().split("\\s+", 2);
+                time = parts.length > 0 ? parts[0] : "......";
+                name = parts.length > 1 ? parts[1] : "";
+            } else {
+                time = "......";
+                name = "";
+            }
+            g.drawString(String.valueOf(i + 1), barX, ry);
+            g.drawString(time, barX + 22, ry);
+            g.drawString(name, barX + 90, ry);
         }
     }
 
@@ -594,7 +465,7 @@ class GamePanel extends JPanel {
     private void drawBullets(Graphics2D g) {
         int offset = (CELL_SIZE - Bullet.SIZE) / 2;
         g.setColor(BULLET_COLOR);
-        for (Bullet b : bullets) {
+        for (Bullet b : logic.getBullets()) {
             int px = b.getCol() * CELL_SIZE + offset;
             int py = b.getRow() * CELL_SIZE + offset;
             g.fillRect(px, py, Bullet.SIZE, Bullet.SIZE);
@@ -606,7 +477,7 @@ class GamePanel extends JPanel {
     private void drawCoins(Graphics2D g) {
         int offset = (CELL_SIZE - Coin.SIZE) / 2;
         g.setColor(COIN_COLOR);
-        for (Coin coin : coins) {
+        for (Coin coin : logic.getCoins()) {
             if (coin.isCollected()) {
                 continue;
             }
@@ -616,36 +487,57 @@ class GamePanel extends JPanel {
         }
     }
 
-    // Draws the key as a 10x10 square centered within its grid cell. A taken key
-    // is skipped, so it disappears once picked up. The key is null on other
-    // levels, so this is skipped there.
+    // Draws the key as its Keys.png image centered within its grid cell. A taken
+    // key is skipped, so it disappears once picked up. The key is null on other
+    // levels, so this is skipped there. Falls back to the old square if the image
+    // could not be loaded.
     private void drawKey(Graphics2D g) {
+        Key key = logic.getKey();
         if (key == null || key.isTaken()) {
             return;
         }
-        int offset = (CELL_SIZE - Key.SIZE) / 2;
-        int px = key.getCol() * CELL_SIZE + offset;
-        int py = key.getRow() * CELL_SIZE + offset;
-        g.setColor(KEY_COLOR);
-        g.fillRect(px, py, Key.SIZE, Key.SIZE);
+        BufferedImage img = keySprite.getImage();
+        int px = key.getCol() * CELL_SIZE;
+        int py = key.getRow() * CELL_SIZE;
+        if (img == null) {
+            int offset = (CELL_SIZE - Key.SIZE) / 2;
+            g.setColor(KEY_COLOR);
+            g.fillRect(px + offset, py + offset, Key.SIZE, Key.SIZE);
+            return;
+        }
+        // Center the image (kept smaller than the floor cell) within the cell.
+        int ox = px + (CELL_SIZE - img.getWidth()) / 2;
+        int oy = py + (CELL_SIZE - img.getHeight()) / 2;
+        g.drawImage(img, ox, oy, null);
     }
 
-    // Draws the currently visible poison as a 10x10 square centered within its
-    // grid cell. Only one poison is shown at a time, and nothing is drawn once
-    // all six have been collected. The poison is null on other levels.
+    // Draws the currently visible poison as its Poison.png image centered within
+    // its grid cell. Only one poison is shown at a time, and nothing is drawn once
+    // all six have been collected. The poison is null on other levels. Falls back
+    // to the old square if the image could not be loaded.
     private void drawPoison(Graphics2D g) {
+        Poison poison = logic.getPoison();
         if (poison == null || !poison.isShown()) {
             return;
         }
-        int offset = (CELL_SIZE - Poison.SIZE) / 2;
-        int px = poison.getCol() * CELL_SIZE + offset;
-        int py = poison.getRow() * CELL_SIZE + offset;
-        g.setColor(POISON_COLOR);
-        g.fillRect(px, py, Poison.SIZE, Poison.SIZE);
+        BufferedImage img = poisonSprite.getImage();
+        int px = poison.getCol() * CELL_SIZE;
+        int py = poison.getRow() * CELL_SIZE;
+        if (img == null) {
+            int offset = (CELL_SIZE - Poison.SIZE) / 2;
+            g.setColor(POISON_COLOR);
+            g.fillRect(px + offset, py + offset, Poison.SIZE, Poison.SIZE);
+            return;
+        }
+        // Center the image (kept smaller than the floor cell) within the cell.
+        int ox = px + (CELL_SIZE - img.getWidth()) / 2;
+        int oy = py + (CELL_SIZE - img.getHeight()) / 2;
+        g.drawImage(img, ox, oy, null);
     }
 
     // Draws the player as a 30x30 square centered within its grid cell
     private void drawPlayer(Graphics2D g) {
+        Player player = logic.getPlayer();
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
         int px = player.getCol() * CELL_SIZE + offset;
         int py = player.getRow() * CELL_SIZE + offset;
@@ -657,6 +549,7 @@ class GamePanel extends JPanel {
     // one and three; the wanderer is null on other levels, so this is skipped).
     // A poisoned (dead) wanderer is no longer drawn.
     private void drawWanderer(Graphics2D g) {
+        Wanderer wanderer = logic.getWanderer();
         if (wanderer == null || wanderer.isDead()) {
             return;
         }
@@ -667,9 +560,10 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws the guard as a 30x30 square centered within its grid cell (level two
-    // only; the guard is null on other levels, so this is skipped).
+    // Draws the guard as a 30x30 square centered within its grid cell (levels two
+    // and three; the guard is null on other levels, so this is skipped).
     private void drawGuard(Graphics2D g) {
+        Guard guard = logic.getGuard();
         if (guard == null) {
             return;
         }
@@ -680,18 +574,49 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws every cell of the grid as a solid placeholder colored square. Floor
-    // cells inside the wanderer's span of vision are tinted with VISION_COLOR so
-    // the visible cross is shown on the map.
+    // Draws the maze from its image assets. Wall cells are painted with the plain
+    // solid WALL_COLOR (the original method), not with Wall.png/Wall3.png art; the
+    // '#' cells still block movement in the model, so the maze keeps its shape.
+    // Every other cell is a floor and uses Tiles12.png (levels 1-2) or Tiles3.png
+    // (level 3). Each image is drawn scaled to exactly CELL_SIZE so it lines up
+    // with
+    // the grid no matter its source pixel size. Floor cells inside a hunter's span
+    // of
+    // vision get a translucent VISION_COLOR overlay, and the door cell keeps its
+    // colored marker on top of the tile. If the tile image could not be loaded, the
+    // old solid floor color is used as a fallback.
     private void drawGrid(Graphics2D g) {
+        Grid grid = logic.getGrid();
+        // Every level (1-3) uses the same pre-scaled 36x36 Tiles12.png floor art.
+        BufferedImage tileImg = tileImg12;
         for (int r = 0; r < grid.getRows(); r++) {
             for (int c = 0; c < grid.getCols(); c++) {
-                if (grid.getCell(r, c) == Grid.FLOOR && isInAnyVision(r, c)) {
-                    g.setColor(VISION_COLOR);
-                } else {
-                    g.setColor(colorFor(grid.getCell(r, c)));
+                int x = c * CELL_SIZE;
+                int y = r * CELL_SIZE;
+                char cell = grid.getCell(r, c);
+                if (cell == Grid.WALL) {
+                    // Original wall look: a flat solid-color block on every level.
+                    g.setColor(WALL_COLOR);
+                    g.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+                    continue;
                 }
-                g.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                // Floor base (also the background under the P/W/G/D markers).
+                if (tileImg != null) {
+                    g.drawImage(tileImg, x, y, CELL_SIZE, CELL_SIZE, null);
+                } else {
+                    g.setColor(FLOOR_COLOR);
+                    g.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+                }
+                if (cell == Grid.FLOOR && isInAnyVision(r, c)) {
+                    g.setColor(new Color(VISION_COLOR.getRed(),
+                            VISION_COLOR.getGreen(), VISION_COLOR.getBlue(), 110));
+                    g.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+                }
+                if (cell == Grid.DOOR) {
+                    int off = (CELL_SIZE - 14) / 2;
+                    g.setColor(DOOR_COLOR);
+                    g.fillRect(x + off, y + off, 14, 14);
+                }
             }
         }
     }
@@ -701,13 +626,45 @@ class GamePanel extends JPanel {
     // two and three). On level three both hunters exist, so the cell is tinted when
     // either one can see it.
     private boolean isInAnyVision(int r, int c) {
+        Wanderer wanderer = logic.getWanderer();
         if (wanderer != null && wanderer.isInVision(r, c)) {
             return true;
         }
+        Guard guard = logic.getGuard();
         if (guard != null && guard.isInVision(r, c)) {
             return true;
         }
         return false;
+    }
+
+    // Formats an elapsed time in milliseconds as "mm:ss.d" (minutes, seconds, and
+    // tenths of a second) for both the HUD timer and the HighScore.text records.
+    private String formatTime(long ms) {
+        long tenths = Math.round(ms / 100.0);
+        long minutes = tenths / 600;
+        long seconds = (tenths / 10) % 60;
+        long tenth = tenths % 10;
+        return String.format("%02d:%02d.%d", minutes, seconds, tenth);
+    }
+
+    // Prompts a winning level-three player for their name (the Swing dialog stays
+    // here in GamePanel) and hands the elapsed time and name to HighScoreTable,
+    // which appends the "[time] [name]" line to HighScore.text and keeps the
+    // board sorted fastest-first through Memory. A canceled or blank name is
+    // stored as empty so a genuine win is never silently dropped; an I/O failure
+    // is reported with a dialog but never crashes the game.
+    private void promptAndRecordScore(long elapsedMs) {
+        String name = JOptionPane.showInputDialog(this,
+                "You beat level 3! Enter your name for the high score:",
+                "High Score", JOptionPane.PLAIN_MESSAGE);
+        if (name == null) {
+            name = "";
+        }
+        if (!HighScoreTable.recordWin(elapsedMs, name)) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save the high score.",
+                    "High Score Error", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     // Maps a cell character to its placeholder color

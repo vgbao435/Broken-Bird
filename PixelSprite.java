@@ -10,7 +10,7 @@ import java.io.IOException;
  * animation
  *
  * @author vu118
- * @version Dec 8, 2026
+ * @version Dec 11, 2026
  */
 
 class PixelSprite implements Sprite {
@@ -73,6 +73,35 @@ class PixelSprite implements Sprite {
 
         // Increment the animation loop
         this.animationStep += Math.max(1 * this.scale / 2, 1);
+    }
+
+    /**
+     * @return the loaded image, or null when the file could not be read. Lets
+     *         GamePanel reuse this loader for static assets (walls, tiles, key,
+     *         poison) that are drawn without the animation loop.
+     */
+    public BufferedImage getImage() {
+        return this.image;
+    }
+
+    /**
+     * Returns the loaded image rescaled to the given target size, or null when the
+     * file could not be read. Nearest-neighbor interpolation is used so pixel-art
+     * assets (e.g. the 40x40 Wall.png and Tiles12.png) stay crisp when shrunk to
+     * the 36x36 cell size instead of becoming blurry.
+     */
+    public BufferedImage getScaledImage(int targetW, int targetH) {
+        if (this.image == null) {
+            return null;
+        }
+        BufferedImage scaled = new BufferedImage(targetW, targetH,
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D sg = scaled.createGraphics();
+        sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        sg.drawImage(this.image, 0, 0, targetW, targetH, null);
+        sg.dispose();
+        return scaled;
     }
 
     // Method to get x value for draw
