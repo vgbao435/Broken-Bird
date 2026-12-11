@@ -11,7 +11,7 @@ import java.util.ArrayList;
  * an animation timer
  *
  * @author vu118
- * @version Dec 9, 2026
+ * @version Dec 10, 2026
  */
 
 class GamePanel extends JPanel {
@@ -78,10 +78,10 @@ class GamePanel extends JPanel {
     // The player moving on the grid
     private Player player;
 
-    // The wanderer moving on the grid (level one only; null on other levels)
+    // The wanderer moving on the grid (levels one and three; null on other levels)
     private Wanderer wanderer;
 
-    // The guard standing on the grid (level two only; null on other levels).
+    // The guard standing on the grid (levels two and three; null on other levels).
     // It spots and chases the player; once the key is taken it races to the door.
     private Guard guard;
 
@@ -177,10 +177,15 @@ class GamePanel extends JPanel {
                 }
             }
         }
-        // Level three introduces the poison sequence: six poisons planted up
-        // front but revealed one at a time (the next appears only after the
-        // current one is collected).
+        // Level three features both hunters: the wanderer (the first hunter, with
+        // its random walk, span of vision, and bullets) and the guard (the second
+        // hunter, with its spot-and-chase behavior). They behave exactly as coded in
+        // levels one and two. It also introduces the poison sequence: six poisons
+        // planted up front but revealed one at a time (the next appears only after
+        // the current one is collected).
         else if (currentLevel == 3) {
+            wanderer = new Wanderer(grid);
+            guard = new Guard(grid);
             poison = new Poison(grid, player.getStartRow(), player.getStartCol());
         }
         endDialogOpen = false;
@@ -659,14 +664,16 @@ class GamePanel extends JPanel {
         }
     }
 
-    // True when the cell is inside the current level's hunter span of vision:
-    // the wanderer on level one, the guard on level two.
+    // True when the cell is inside the span of vision of any hunter present on the
+    // current level: the wanderer (levels one and three) and/or the guard (levels
+    // two and three). On level three both hunters exist, so the cell is tinted when
+    // either one can see it.
     private boolean isInAnyVision(int r, int c) {
-        if (wanderer != null) {
-            return wanderer.isInVision(r, c);
+        if (wanderer != null && wanderer.isInVision(r, c)) {
+            return true;
         }
-        if (guard != null) {
-            return guard.isInVision(r, c);
+        if (guard != null && guard.isInVision(r, c)) {
+            return true;
         }
         return false;
     }

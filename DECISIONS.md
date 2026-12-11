@@ -367,6 +367,17 @@ After a person touch the poison, the poison is counted as have been picked up an
 
 I will test by running java Main.java.
 
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 22 — <step 11>x
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Implement Guard and Wanderer: Both have the same behaviour as described in level 1 and level 2.
+
+I will use java Main.java to test. Modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
+
 Result:      
 Verified by: 
-Went wrong: 
+Went wrong:  

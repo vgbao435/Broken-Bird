@@ -7,9 +7,10 @@ import java.util.Queue;
 
 /**
  * Guard class
- * Pure data model for the guard (the second hunter) used in level two. The
- * guard patrols by scanning its span of vision; when the player enters that
- * vision the guard remembers the player's position, turns off its vision, and
+ * Pure data model for the guard (the second hunter) used in levels two and
+ * three. The guard patrols by scanning its span of vision; when the player
+ * enters that vision the guard remembers the player's position, turns off its
+ * vision, and
  * walks toward that grid cell. Upon arrival it re-enables its vision and
  * re-checks. If the player is spotted again it chases anew; otherwise it stays
  * still.
