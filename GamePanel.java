@@ -118,6 +118,12 @@ class GamePanel extends JPanel {
     private PixelSprite keySprite;
     private PixelSprite poisonSprite;
 
+    // Bird and guard images: two orientations each (right-facing and left-facing)
+    private BufferedImage birdRight;
+    private BufferedImage birdLeft;
+    private BufferedImage guardRight;
+    private BufferedImage guardLeft;
+
     // The 8 coin animation frames, each pre-sliced from 01coin.png (a 120x120
     // cell of the 960x120 strip) and scaled down to 20x20. Built once in the
     // constructor; null when the file could not be loaded (drawCoins falls
@@ -151,6 +157,15 @@ class GamePanel extends JPanel {
         coinFrames = loadCoinFrames(coinSheet.getImage());
         // Pre-scale Poison.png to the 20x20 poison size once.
         poisonImg20 = poisonSprite.getScaledImage(Poison.SIZE, Poison.SIZE);
+        // Load bird and guard images (30x30, already scaled on disk)
+        PixelSprite birdSpr = new PixelSprite("bird.png", 0, 0);
+        PixelSprite bird2Spr = new PixelSprite("bird2.png", 0, 0);
+        PixelSprite guardSpr = new PixelSprite("guard.png", 0, 0);
+        PixelSprite guard2Spr = new PixelSprite("guard2.png", 0, 0);
+        birdRight = birdSpr.getImage();
+        birdLeft = bird2Spr.getImage();
+        guardRight = guardSpr.getImage();
+        guardLeft = guard2Spr.getImage();
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(
@@ -699,14 +714,21 @@ class GamePanel extends JPanel {
         g.drawImage(img, ox, oy, null);
     }
 
-    // Draws the player as a 30x30 square centered within its grid cell
+    // Draws the player as a 30x30 bird image centered within its grid cell.
+    // bird.png (right-facing) or bird2.png (left-facing) based on
+    // player.getFacing().
     private void drawPlayer(Graphics2D g) {
         Player player = logic.getPlayer();
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
         int px = player.getCol() * CELL_SIZE + offset;
         int py = player.getRow() * CELL_SIZE + offset;
-        g.setColor(PLAYER_COLOR);
-        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+        BufferedImage img = (player.getFacing() == 1) ? birdLeft : birdRight;
+        if (img == null) {
+            g.setColor(PLAYER_COLOR);
+            g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+            return;
+        }
+        g.drawImage(img, px, py, PLAYER_SIZE, PLAYER_SIZE, null);
     }
 
     // Draws the wanderer as a 30x30 square centered within its grid cell (levels
@@ -724,8 +746,11 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws the guard as a 30x30 square centered within its grid cell (levels two
-    // and three; the guard is null on other levels, so this is skipped).
+    // Draws the guard as a 30x30 guard image centered within its grid cell
+    // (levels two and three; the guard is null on other levels, so this is
+    // skipped).
+    // guard.png (right-facing) or guard2.png (left-facing) based on
+    // guard.getFacing().
     private void drawGuard(Graphics2D g) {
         Guard guard = logic.getGuard();
         if (guard == null) {
@@ -734,8 +759,13 @@ class GamePanel extends JPanel {
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
         int px = guard.getCol() * CELL_SIZE + offset;
         int py = guard.getRow() * CELL_SIZE + offset;
-        g.setColor(GUARD_COLOR);
-        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+        BufferedImage img = (guard.getFacing() == 1) ? guardLeft : guardRight;
+        if (img == null) {
+            g.setColor(GUARD_COLOR);
+            g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+            return;
+        }
+        g.drawImage(img, px, py, PLAYER_SIZE, PLAYER_SIZE, null);
     }
 
     // Draws the maze from its image assets. Wall cells are painted with the plain

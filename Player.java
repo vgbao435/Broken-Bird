@@ -10,7 +10,7 @@
  * the player start no longer occupies a special map character.
  *
  * @author vu118
- * @version Dec 10, 2026
+ * @version Dec 11, 2026
  */
 class Player {
 
@@ -32,6 +32,10 @@ class Player {
     // True once the player has taken the key. Taking the key opens the exit and
     // (coordinated in GamePanel) stops the guard from chasing.
     private boolean hasKey = false;
+
+    // Facing direction: 0 = right (bird.png), 1 = left (bird2.png).
+    // Up/down moves keep the last horizontal direction. Default is 0 (right).
+    private int facing = 0;
 
     // True once the player has collected all 6 poisons (level three). This lets
     // the player kill the wanderer by touch instead of dying, and starts the
@@ -95,6 +99,7 @@ class Player {
      * Moves the player left one cell unless blocked by a wall.
      */
     public void moveLeft() {
+        facing = 1;
         move(row, col - 1);
     }
 
@@ -102,6 +107,7 @@ class Player {
      * Moves the player right one cell unless blocked by a wall.
      */
     public void moveRight() {
+        facing = 0;
         move(row, col + 1);
     }
 
@@ -138,6 +144,13 @@ class Player {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * @return the player's facing direction: 0 = right, 1 = left
+     */
+    public int getFacing() {
+        return facing;
     }
 
     /**
