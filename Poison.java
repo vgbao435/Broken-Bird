@@ -19,12 +19,12 @@ import java.util.Random;
  * live in GamePanel.
  *
  * @author vu118
- * @version Dec 10, 2026
+ * @version Dec 11, 2026
  */
 class Poison {
 
-    // The poison's size in pixels (10 x 10), drawn like a coin
-    public static final int SIZE = 10;
+    // The poison's size in pixels (20 x 20), matching the scaled coin frames
+    public static final int SIZE = 20;
 
     // The number of poisons planted for the level
     public static final int TOTAL = 6;

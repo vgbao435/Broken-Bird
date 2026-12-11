@@ -562,7 +562,38 @@ Verified by: Running
 Went wrong:  Nothing
 
 ### Entry 36 — <step 13>
-Prompt(s):   
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've added a compilations of coins dimension in 01coin.png. There are 8 coins, and the different coins image are meant to animate the coin swirling around. Please devided the 8 coins into 8 equals part, each 120x120 and then each of the frames of the coin should be framed to 20 x 20 pixel and replace the current coin art. You should set about 0.5s/frame when you replace the current coin; and the coin loop forever unless being touched. Furthermore, scale the poison.png to 20 x 20 size
+
+I will run Main.java to check the maze
+
+Result:      ACCEPT
+Verified by: Running and Reading
+Went wrong:  Runtime Error. Then I ask Zoo code there's a runtime error since it compile just fine, and it finds the error. The error was that it uses miliseconds, and once miliseconds get too high, because it converse miliseconds to interger, it becomes a negative number. Zoo should have convert it after doing the arthmetic operation, not before. Since this is an easy fix, I do it myself after spotting the error.
+
+### Entry 37 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've added a compilations of coins dimension in 01coin.png. There are 8 coins, and the different coins image are meant to animate the coin swirling around. Please devided the 8 coins into 8 equals part, each 120x120 and then each of the frames of the coin should be framed to 20 x 20 pixel and replace the current coin art. You should set about 0.5s/frame when you replace the current coin; and the coin loop forever unless being touched. Furthermore, scale the poison.png to 20 x 20 size
+
+I will run Main.java to check the maze
+
+Result:      
+Verified by: 
+Went wrong:  
+
+### Entry 38 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've added bird.png, bird2.png, wanderer.png, wanderer2.png, guard.pnd, guard2.png. The wanderer.png and wanderer2.png is in a special condition, so we should leave it to later. We'll focus on the bird and the guard first.
+
+- If the bird.png, bird2.png, guard.png and guard2.png is not scaled to 30 x 30, please do so.
+- After than, replace the player with the bird image and the guard with the guard image.
+- The rule on what to display is that if the player is moving left, use bird2.png, if the player is moving right, use bird.png. If the player is moving up or down, use the latest png used. If the guard is moving left, use bird2.png, if the player is moving right, use bird.png. If the player is moving up or down, use the latest png used.
+- The default for each new level is bird.png and guard2.png
+
+I will run Main.java to check the maze
 
 Result:      
 Verified by: 

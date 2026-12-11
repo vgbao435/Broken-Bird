@@ -29,6 +29,12 @@ class GamePanel extends JPanel {
     // Milliseconds between each bullet step (one cell of travel per step)
     private static final int BULLET_STEP_DELAY = 120;
 
+    // Milliseconds per coin animation frame (0.5s per frame, looping forever)
+    private static final int COIN_FRAME_DELAY = 500;
+
+    // Number of coin frames in 01coin.png (the 960x120 strip holds 8 x 120x120)
+    private static final int COIN_FRAME_COUNT = 8;
+
     // Milliseconds between each attempt by the wanderer to fire. The wanderer
     // still enforces its own minimum 5s interval between real shots.
     private static final int FIRE_CHECK_DELAY = 200;
@@ -112,6 +118,16 @@ class GamePanel extends JPanel {
     private PixelSprite keySprite;
     private PixelSprite poisonSprite;
 
+    // The 8 coin animation frames, each pre-sliced from 01coin.png (a 120x120
+    // cell of the 960x120 strip) and scaled down to 20x20. Built once in the
+    // constructor; null when the file could not be loaded (drawCoins falls
+    // back to the old square).
+    private BufferedImage[] coinFrames;
+
+    // Pre-scaled 20x20 copy of Poison.png, built once in the constructor so
+    // drawPoison blits a same-size image instead of resizing every frame.
+    private BufferedImage poisonImg20;
+
     // Pre-scaled 36x36 copy of the floor art (from the 40x40 Tiles12.png). Built
     // once in the constructor and reused on every level (1-3), so drawGrid just
     // blits a same-size image instead of resizing on every cell every frame.
@@ -129,6 +145,12 @@ class GamePanel extends JPanel {
         // size once, so drawGrid blits same-size images instead of resizing on
         // every cell on every repaint.
         tileImg12 = tile12Sprite.getScaledImage(CELL_SIZE, CELL_SIZE);
+        // Load the coin animation sheet through PixelSprite (8 x 120x120), then
+        // scale each frame down to the 20x20 coin size once, so drawCoins blits.
+        PixelSprite coinSheet = new PixelSprite("01coin.png", 0, 0);
+        coinFrames = loadCoinFrames(coinSheet.getImage());
+        // Pre-scale Poison.png to the 20x20 poison size once.
+        poisonImg20 = poisonSprite.getScaledImage(Poison.SIZE, Poison.SIZE);
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(
@@ -564,19 +586,68 @@ class GamePanel extends JPanel {
         }
     }
 
-    // Draws each uncollected coin as a 10x10 square centered within its grid
-    // cell. Collected coins are skipped, so they disappear once picked up.
+    // Draws each uncollected coin using the 8-frame coin animation from
+    // 01coin.png. All uncollected coins share the same frame, which advances
+    // every COIN_FRAME_DELAY (0.5s) and loops forever. Collected coins are
+    // skipped, so they disappear once picked up. Falls back to the old square
+    // if the image could not be loaded.
     private void drawCoins(Graphics2D g) {
         int offset = (CELL_SIZE - Coin.SIZE) / 2;
-        g.setColor(COIN_COLOR);
+        if (coinFrames == null || coinFrames.length == 0) {
+            g.setColor(COIN_COLOR);
+            for (Coin coin : logic.getCoins()) {
+                if (coin.isCollected()) {
+                    continue;
+                }
+                int px = coin.getCol() * CELL_SIZE + offset;
+                int py = coin.getRow() * CELL_SIZE + offset;
+                g.fillRect(px, py, Coin.SIZE, Coin.SIZE);
+            }
+            return;
+        }
+        // Time-based frame index: advances once per COIN_FRAME_DELAY and wraps
+        // around so the animation loops forever.
+        int frame = (int) ((System.currentTimeMillis() / COIN_FRAME_DELAY)
+                % coinFrames.length);
+        BufferedImage img = coinFrames[frame];
         for (Coin coin : logic.getCoins()) {
             if (coin.isCollected()) {
                 continue;
             }
             int px = coin.getCol() * CELL_SIZE + offset;
             int py = coin.getRow() * CELL_SIZE + offset;
-            g.fillRect(px, py, Coin.SIZE, Coin.SIZE);
+            g.drawImage(img, px, py, null);
         }
+    }
+
+    // Loads 01coin.png (a 960x120 strip of 8 x 120x120 coin frames), slices it
+    // into 8 equal 120x120 parts, and scales each one down to the 20x20 coin
+    // size with nearest-neighbor interpolation so the pixel art stays crisp.
+    // Returns null when the file could not be read.
+    private BufferedImage[] loadCoinFrames(BufferedImage sheet) {
+        if (sheet == null) {
+            return null;
+        }
+        final int frameW = sheet.getWidth() / COIN_FRAME_COUNT; // 120
+        final int frameH = sheet.getHeight(); // 120
+        BufferedImage[] frames = new BufferedImage[COIN_FRAME_COUNT];
+        for (int i = 0; i < COIN_FRAME_COUNT; i++) {
+            BufferedImage cell = new BufferedImage(frameW, frameH,
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D cg = cell.createGraphics();
+            // Destination (0,0..frameW,frameH) <- source column i of the strip.
+            cg.drawImage(sheet, 0, 0, frameW, frameH,
+                    i * frameW, 0, (i + 1) * frameW, frameH, null);
+            cg.dispose();
+            frames[i] = new BufferedImage(Coin.SIZE, Coin.SIZE,
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D sg = frames[i].createGraphics();
+            sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            sg.drawImage(cell, 0, 0, Coin.SIZE, Coin.SIZE, null);
+            sg.dispose();
+        }
+        return frames;
     }
 
     // Draws the key as its Keys.png image centered within its grid cell. A taken
@@ -612,7 +683,8 @@ class GamePanel extends JPanel {
         if (poison == null || !poison.isShown()) {
             return;
         }
-        BufferedImage img = poisonSprite.getImage();
+        // The pre-scaled 20x20 poison image (built in the constructor).
+        BufferedImage img = poisonImg20;
         int px = poison.getCol() * CELL_SIZE;
         int py = poison.getRow() * CELL_SIZE;
         if (img == null) {
