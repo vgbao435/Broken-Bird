@@ -371,13 +371,46 @@ Result:      ACCEPT
 Verified by: Running
 Went wrong:  Nothing
 
-### Entry 22 — <step 11>x
+### Entry 22 — <step 11>
 Prompt(s):   Refer to AGENTS.md for more information about this project
 
 Implement Guard and Wanderer: Both have the same behaviour as described in level 1 and level 2.
 
 I will use java Main.java to test. Modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
 
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 23 — <step 12>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+After the players have collected 6 poisons, they can kill the wandered by touching them. Similarly to when the player pick up the key in level 2, this is when the race condition starts with the guard.
+
+I will use java Main.java to test. You may modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 24 — <step 12>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+After the players have collected 6 poisons, they can kill the wandered by touching them. Similarly to when the player pick up the key in level 2, this is when the race condition starts with the guard.
+
+I will use java Main.java to test. You may modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
+
+Result:      REJECT
+Verified by: Running
+Went wrong:  The race condition for the game is when the player kill the wanderer. However, when the player collect enough 6 poisons, the race condition has already started. 
+
+### Entry 25 — <step 12>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Currently, the race condition starts when the player picks up 6 poisons, when it's supposed to when the player kills the wanderer. That means the race condition is currently wrong according to my initial plan.
+
+I will use java Main.java to test. You may modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
+
 Result:      
-Verified by: 
+Verified by: Running
 Went wrong:  

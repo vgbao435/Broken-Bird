@@ -165,17 +165,7 @@ class GamePanel extends JPanel {
             // guard's cell, and not inside the top-left quarter of the map.
             key = Key.plant(grid, guard.getRow(), guard.getCol());
             // Locate the door cell so the race outcome can be checked.
-            doorRow = -1;
-            doorCol = -1;
-            outer: for (int r = 0; r < grid.getRows(); r++) {
-                for (int c = 0; c < grid.getCols(); c++) {
-                    if (grid.getCell(r, c) == Grid.DOOR) {
-                        doorRow = r;
-                        doorCol = c;
-                        break outer;
-                    }
-                }
-            }
+            locateDoor();
         }
         // Level three features both hunters: the wanderer (the first hunter, with
         // its random walk, span of vision, and bullets) and the guard (the second
@@ -187,8 +177,27 @@ class GamePanel extends JPanel {
             wanderer = new Wanderer(grid);
             guard = new Guard(grid);
             poison = new Poison(grid, player.getStartRow(), player.getStartCol());
+            // The door race (level three) also needs the door cell located.
+            locateDoor();
         }
         endDialogOpen = false;
+    }
+
+    // Scans the grid for the door cell ('D') and remembers its coordinates in
+    // doorRow/doorCol so the race-to-door outcome can be checked. Sets both to
+    // -1 when the maze has no door.
+    private void locateDoor() {
+        doorRow = -1;
+        doorCol = -1;
+        outer: for (int r = 0; r < grid.getRows(); r++) {
+            for (int c = 0; c < grid.getCols(); c++) {
+                if (grid.getCell(r, c) == Grid.DOOR) {
+                    doorRow = r;
+                    doorCol = c;
+                    break outer;
+                }
+            }
+        }
     }
 
     // Creates and starts the Swing timers that animate the game. Each timer
@@ -276,14 +285,29 @@ class GamePanel extends JPanel {
 
     // If the player is standing on the same cell as a hunter, the touch instantly
     // drops the player's health to 0. Both hunters are checked because either can
-    // occupy the player's cell: the wanderer (level one) and the guard (level two).
-    // While the guard is racing to the door its kill-on-touch rule is suspended;
-    // the door arrival order decides the outcome instead (see checkDoorRace).
+    // occupy the player's cell: the wanderer (levels one and three) and the guard
+    // (levels two and three). While the guard is racing to the door its
+    // kill-on-touch rule is suspended; the door arrival order decides the outcome
+    // instead (see checkDoorRace). A dead wanderer no longer kills anyone. The
+    // exception is level three's poison rule: once the player has collected all
+    // six poisons, touching the wanderer kills it instead of the player. That
+    // kill is also what starts level three's race-to-door: the guard abandons its
+    // spot-and-chase routine the moment the wanderer dies (see checkDoorRace).
     private void checkTouch() {
-        if (wanderer != null && player.getRow() == wanderer.getRow()
+        if (wanderer != null && !wanderer.isDead()
+                && player.getRow() == wanderer.getRow()
                 && player.getCol() == wanderer.getCol()) {
-            player.touchWanderer();
-            checkLose();
+            if (player.hasPoison()) {
+                wanderer.die();
+                // The wanderer is poisoned to death: this is the cue for the guard
+                // to stop chasing and start the race to the door.
+                if (guard != null) {
+                    guard.stopChasing();
+                }
+            } else {
+                player.touchWanderer();
+                checkLose();
+            }
         }
         if (guard != null && !guard.isRacing()
                 && player.getRow() == guard.getRow()
@@ -293,7 +317,8 @@ class GamePanel extends JPanel {
         }
     }
 
-    // Race-to-door outcome (level two only). After the key is taken the guard
+    // Race-to-door outcome (levels two and three). After the key is taken (level
+    // two) the guard
     // advances one BFS step per player key press. If the player stands on the door
     // the player wins (reaching it at the same time as the guard also counts as a
     // win); if the guard is on the door first the player loses.
@@ -366,12 +391,18 @@ class GamePanel extends JPanel {
     // currently visible poison, it is counted as picked up and the next poison
     // appears. Only one poison is ever on the map at a time, and once all six
     // are collected none appears. The poison is null on other levels, so this
-    // is a no-op there.
+    // is a no-op there. When the sixth poison is collected, the player becomes
+    // poisoned: touching the wanderer now kills it. The race-to-door with the
+    // guard is NOT started here; it starts only when the wanderer is actually
+    // killed by that touch (see checkTouch).
     private void checkPoison() {
         if (poison == null) {
             return;
         }
         poison.update(player.getRow(), player.getCol());
+        if (poison.isAllCollected() && !player.hasPoison()) {
+            player.takePoison();
+        }
     }
 
     // Handles the end of a level. Stops the timers, then shows a button popup.
@@ -622,10 +653,11 @@ class GamePanel extends JPanel {
         g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
     }
 
-    // Draws the wanderer as a 30x30 square centered within its grid cell (level
-    // one only; the wanderer is null on other levels, so this is skipped).
+    // Draws the wanderer as a 30x30 square centered within its grid cell (levels
+    // one and three; the wanderer is null on other levels, so this is skipped).
+    // A poisoned (dead) wanderer is no longer drawn.
     private void drawWanderer(Graphics2D g) {
-        if (wanderer == null) {
+        if (wanderer == null || wanderer.isDead()) {
             return;
         }
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;

@@ -57,6 +57,10 @@ class Wanderer {
     // Wall-clock time (ms) of the most recent shot; 0 means never fired yet
     private long lastShotAt = 0;
 
+    // True once the poisoned player has touched the wanderer: the wanderer dies,
+    // so it stops walking, stops firing, and its span of vision goes dark.
+    private boolean dead = false;
+
     /**
      * Creates a wanderer on the given grid, locating the 'W' start cell and
      * converting it to floor.
@@ -90,6 +94,10 @@ class Wanderer {
      * new random direction and then attempts the move.
      */
     public void step() {
+        // A dead wanderer no longer moves.
+        if (dead) {
+            return;
+        }
         // If blocked ahead, choose a random direction (may include the current one)
         if (isBlocked(row + DR[dir], col + DC[dir])) {
             dir = rng.nextInt(NUM_DIRECTIONS);
@@ -171,10 +179,37 @@ class Wanderer {
      * @return true if the cell is visible to the wanderer right now
      */
     public boolean isInVision(int r, int c) {
+        if (dead) {
+            return false;
+        }
         if (r < 0 || r >= grid.getRows() || c < 0 || c >= grid.getCols()) {
             return false;
         }
         return vision[r][c];
+    }
+
+    /**
+     * Kills the wanderer. Called when the poisoned player (who has collected all
+     * six poisons) touches it: the wanderer stops moving, stops firing, and its
+     * span of vision goes dark.
+     */
+    public void die() {
+        dead = true;
+        clearVision();
+    }
+
+    /**
+     * @return true once the wanderer has been poisoned to death by the player
+     */
+    public boolean isDead() {
+        return dead;
+    }
+
+    // Clears the span of vision (used when the wanderer dies).
+    private void clearVision() {
+        for (boolean[] r : vision) {
+            Arrays.fill(r, false);
+        }
     }
 
     /**
@@ -215,6 +250,9 @@ class Wanderer {
      * @return a new Bullet aimed at the player, or null if no shot was fired
      */
     public Bullet maybeFire(int playerRow, int playerCol) {
+        if (dead) {
+            return null;
+        }
         if (!isInVision(playerRow, playerCol)) {
             return null;
         }
