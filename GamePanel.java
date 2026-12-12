@@ -98,12 +98,13 @@ class GamePanel extends JPanel {
     // recorded twice before buildWorld() clears it.
     private boolean endDialogOpen = false;
 
-    // The high-level panel state. The game opens on TITLE and only switches to
-    // PLAYING once the player presses Enter, at which point the movement timers
-    // and key input become active. There is no return to TITLE: a level restart
-    // or advance stays in PLAYING.
+    // The high-level panel state. The game opens on TITLE; pressing Enter moves
+    // to DESCRIPTION (the per-level intro screen). Pressing Enter there moves to
+    // PLAYING. After every level rebuild (next level or restart) the panel
+    // returns to DESCRIPTION for the freshly built level. There is no return to
+    // TITLE once the game has started.
     private enum GameState {
-        TITLE, PLAYING
+        TITLE, DESCRIPTION, PLAYING
     }
 
     private GameState state = GameState.TITLE;
@@ -113,6 +114,62 @@ class GamePanel extends JPanel {
     private static final Color TITLE_TEXT_COLOR = Color.decode("#f5f5f5");
     private static final Color TITLE_GOAL_COLOR = Color.decode("#f1c40f");
     private static final Color TITLE_CONTROLS_COLOR = Color.decode("#9aa0a6");
+
+    // Per-level description strings shown on the DESCRIPTION screen before each
+    // level starts. Each is revealed one character at a time (typewriter effect).
+    private static final String DESC_LEVEL_1 = "In this level, you have to deal with the wanderer. The wanderer is a blind "
+            + "character that moves in an unpredictable pattern. However, the wanderer possesses "
+            + "one of the modest weapons: an auto-gun that will shoot you directly if you're in "
+            + "the span of vision of the gun (that is the same row or the same column unless "
+            + "being blocked by the wall). The auto-gun needs 5 seconds to revive before it can "
+            + "continue shooting. Moreover, there is an old lady (not shown) guarding the door. "
+            + "She will only open the door if you bribe her with 5 golden coins.\n\n"
+            + "Be aware, being hit by the bullet costs you 10% health, and being hit by the "
+            + "wanderer costs you 100% health.\n\n"
+            + "Target: collect 5 coins and don't let your health reach zero.";
+
+    private static final String DESC_LEVEL_2 = "In this level, you have to deal with the guard. The guard is not blind "
+            + "like the wanderer, and unlike the wanderer who's going around, the guard will "
+            + "deliberately hunt you. The problem is the guard is lazy, so only when you get "
+            + "into his vision does his hunting mode is on. Also, he's very proud of his "
+            + "balaclava so while he's moving with his balaclava on, he does not know where "
+            + "you've moved. So he just stands where you were and continues the cycle.\n\n"
+            + "Now, to get through this level, you need to collect a key. This key has a sensor "
+            + "on it, that once you pick it up, the guard will know immediately and race you. "
+            + "He'll have the same pace as you: you move one step, he moves one step, and if "
+            + "you reach the door first or equal to him, congratulations, you've escaped! "
+            + "During the race, touching the guard will not kill you.\n\n"
+            + "Be aware, being hit by the guard costs you 100% health.\n\n"
+            + "Target: collect the key, race the guard and don't let your health reach zero.\n\n"
+            + "Hints: you have to lure the guard away.";
+
+    private static final String DESC_LEVEL_3 = "Realizing that working solos cannot prevent you from escaping, the "
+            + "guard and the wanderer decide to work together. Moreover, they realize placing "
+            + "the key anywhere is not a good strategy so the wanderer keeps the key this "
+            + "time.\n\n"
+            + "Now, to get through this level, you need to collect six poisons. After you "
+            + "gather all six poisons, you can use it to poison the wanderer by hitting the "
+            + "wanderer head-on using the poisons. The guard is immortal. Like the previous "
+            + "level, the key also has a sensor, so you'll be in a race with the guard again.\n\n"
+            + "Be aware, being hit by the guard costs you 100% health, being hit by the bullet "
+            + "costs you 10% health, and being hit by the wanderer costs you 100% health.\n\n"
+            + "If you want your name on the table of time record, complete it in the shortest "
+            + "time possible and ta-da, you're on the golden table with your name! Remember: "
+            + "the time only records in level three only. The two prior levels are to help you "
+            + "get accustomed to our enemies.\n\n"
+            + "Target: collect six poisons, race the guard and don't let your health reach zero.";
+
+    // Milliseconds per character for the typewriter effect (100 chars/sec).
+    private static final long DESC_CHAR_INTERVAL_MS = 10;
+
+    // The timestamp (System.currentTimeMillis) when the description screen started,
+    // used to compute how many characters are visible at any given repaint.
+    private long descStartTime;
+
+    // Tracks which levels' descriptions have already been shown, so replaying
+    // the same level (after a loss) or restarting it does not re-show the text.
+    // Index 0 = level 1, index 1 = level 2, index 2 = level 3.
+    private final boolean[] descShown = { false, false, false };
 
     // Pixel size of the player cell (smaller than a grid cell)
     private static final int PLAYER_SIZE = 30;
@@ -308,20 +365,43 @@ class GamePanel extends JPanel {
 
     // Forwards a key press to the game logic, then resolves anything the move
     // latched: a win/lose condition or (after an S-skip into level three) the
-    // pending high-score board. While the title screen is up, only Enter is
-    // honored (it starts level one); every other key is ignored so the world
-    // stays frozen.
+    // pending high-score board. While the TITLE or DESCRIPTION screen is up,
+    // only Enter is honored (TITLE→DESCRIPTION, DESCRIPTION→PLAYING); every
+    // other key is ignored so the world stays frozen.
     private void handleKey(int keyCode) {
         if (state == GameState.TITLE) {
             if (keyCode == KeyEvent.VK_ENTER) {
-                state = GameState.PLAYING;
+                state = GameState.DESCRIPTION;
+                descStartTime = System.currentTimeMillis();
+                descShown[logic.getCurrentLevel() - 1] = true;
                 repaint();
             }
             return;
         }
+        if (state == GameState.DESCRIPTION) {
+            if (keyCode == KeyEvent.VK_ENTER) {
+                state = GameState.PLAYING;
+                maybeShowHighScoreTable();
+                repaint();
+            }
+            return;
+        }
+        // Detect S-skip: the level changes inside logic.handleKey, so compare
+        // before and after to catch it.
+        int levelBefore = logic.getCurrentLevel();
         logic.handleKey(keyCode);
         checkEnd();
-        maybeShowHighScoreTable();
+        if (logic.getCurrentLevel() != levelBefore) {
+            // A level was skipped (S key): show the new level's description.
+            // Defer the high-score table consumption to the DESCRIPTION→PLAYING
+            // transition so the level-3 clock doesn't start while the player
+            // is still reading.
+            state = GameState.DESCRIPTION;
+            descStartTime = System.currentTimeMillis();
+            descShown[logic.getCurrentLevel() - 1] = true;
+        } else {
+            maybeShowHighScoreTable();
+        }
     }
 
     // If the game logic has latched a win/lose outcome, run the end-of-level
@@ -395,10 +475,19 @@ class GamePanel extends JPanel {
                     null, options, options[0]);
         }
 
-        // Rebuild the world (this also clears the logic's latched outcome) and
-        // resume play, then allow the next level end to be handled.
+        // Rebuild the world (this also clears the logic's latched outcome).
+        // Show the description screen only if it has not been shown yet for
+        // this level (so replaying after a loss does not re-show it).
         logic.buildWorld();
-        maybeShowHighScoreTable();
+        int lvl = logic.getCurrentLevel();
+        if (!descShown[lvl - 1]) {
+            state = GameState.DESCRIPTION;
+            descStartTime = System.currentTimeMillis();
+            descShown[lvl - 1] = true;
+        } else {
+            state = GameState.PLAYING;
+            maybeShowHighScoreTable();
+        }
         resumeTimers();
         requestFocusInWindow();
         endDialogOpen = false;
@@ -414,10 +503,15 @@ class GamePanel extends JPanel {
     protected void paintComponent(Graphics g) {
         // This super call is required!
         super.paintComponent(g);
-        // On the title screen nothing in the world is drawn or moving: paint the
-        // title backdrop and text instead, then leave the game world untouched.
+        // On the title or description screen nothing in the world is drawn or
+        // moving: paint the appropriate backdrop instead, then leave the game
+        // world untouched.
         if (state == GameState.TITLE) {
             drawTitleScreen((Graphics2D) g);
+            return;
+        }
+        if (state == GameState.DESCRIPTION) {
+            drawDescriptionScreen((Graphics2D) g);
             return;
         }
         // Draw the grid of placeholder colored cells first, so sprites render on top
@@ -477,6 +571,90 @@ class GamePanel extends JPanel {
             drawCenteredString(g, line, cx, y);
             y += 28;
         }
+    }
+
+    // Draws the per-level description screen: a dark backdrop with the level
+    // number in large text and the level's description revealed one character
+    // at a time (100 chars/sec), left-aligned. Nothing in the game world is
+    // painted or advanced while this is shown.
+    private void drawDescriptionScreen(Graphics2D g) {
+        int w = getWidth();
+        int h = getHeight();
+        g.setColor(TITLE_BG_COLOR);
+        g.fillRect(0, 0, w, h);
+
+        int level = logic.getCurrentLevel();
+        int x = 40; // left margin
+        int y = 60;
+
+        // Level header in large text.
+        g.setFont(getFont().deriveFont(Font.BOLD, 48f));
+        g.setColor(TITLE_GOAL_COLOR);
+        g.drawString("Level " + level, x, y);
+        y += 70;
+
+        // Select the description for the current level.
+        String desc;
+        if (level == 1) {
+            desc = DESC_LEVEL_1;
+        } else if (level == 2) {
+            desc = DESC_LEVEL_2;
+        } else {
+            desc = DESC_LEVEL_3;
+        }
+
+        // Typewriter: compute how many characters are visible.
+        long elapsed = System.currentTimeMillis() - descStartTime;
+        int visibleCount = (int) (elapsed / DESC_CHAR_INTERVAL_MS);
+        if (visibleCount > desc.length()) {
+            visibleCount = desc.length();
+        }
+        String visibleText = desc.substring(0, visibleCount);
+
+        // Word-wrap the visible text, left-aligned.
+        g.setFont(getFont().deriveFont(Font.PLAIN, 16f));
+        g.setColor(TITLE_TEXT_COLOR);
+        FontMetrics fm = g.getFontMetrics();
+        int maxWidth = w - 2 * x; // left and right margins
+        String[] lines = wrapText(fm, visibleText, maxWidth);
+        int lineHeight = fm.getHeight();
+        int maxLines = (h - y - 60) / lineHeight; // leave room for "Press Enter"
+        for (int i = 0; i < lines.length && i < maxLines; i++) {
+            g.drawString(lines[i], x, y + i * lineHeight);
+        }
+
+        // Press Enter prompt at the bottom (only shown after description is complete).
+        if (visibleCount >= desc.length()) {
+            g.setFont(getFont().deriveFont(Font.BOLD, 18f));
+            g.setColor(TITLE_TEXT_COLOR);
+            g.drawString("Press Enter to continue.", x, h - 40);
+        }
+    }
+
+    // Wraps text into lines that fit within maxWidth using the given font metrics.
+    private String[] wrapText(FontMetrics fm, String text, int maxWidth) {
+        java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+        for (String paragraph : text.split("\n")) {
+            if (paragraph.isEmpty()) {
+                lines.add("");
+                continue;
+            }
+            String[] words = paragraph.split("\\s+");
+            StringBuilder current = new StringBuilder();
+            for (String word : words) {
+                String test = current.isEmpty() ? word : current + " " + word;
+                if (fm.stringWidth(test) > maxWidth && !current.isEmpty()) {
+                    lines.add(current.toString());
+                    current = new StringBuilder(word);
+                } else {
+                    current = new StringBuilder(test);
+                }
+            }
+            if (!current.isEmpty()) {
+                lines.add(current.toString());
+            }
+        }
+        return lines.toArray(new String[0]);
     }
 
     // Draws a single string horizontally centered on x, using the current font.

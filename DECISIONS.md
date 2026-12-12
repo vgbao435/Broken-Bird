@@ -18,7 +18,7 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 10 | Title screen + status line | eyes | yes |
 | 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | yes |
 | 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | yes |
-| 13 | Animation + hit and pickup effects | eyes + run | no |
+| 13 | Animation + hit and pickup effects | eyes + run | yes |
 | 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | yes |
 | 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | yes |
 
@@ -628,9 +628,9 @@ There's four png file: BulletN.png, BulletW.png, BulletS.png, BulletE.png. Each 
 - If the bullet is travelling south, use BulletS.png
 - If the bullet is travelling east, use BulletE.png
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
 
 ### Entry 42 — <step 13>
 Prompt(s):   Refer to AGENTS.md for more information about this project
@@ -641,9 +641,9 @@ Right now, the logic of the wanderer is to change direction when it meets the wa
 
 Please verify with me concerning this prompt if there's anything ambigious you want to clarify before making edits.
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
 
 ### Entry 43 — <step 13>
 Prompt(s):   Refer to AGENTS.md for more information about this project
@@ -675,6 +675,56 @@ public void draw(Graphics2D g, double xx, double yy, int frameW, int frameH) {
         // Increment the animation loop
         this.animationStep += Math.max(1 * this.scale / 2, 1);
     }
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 44 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Description for level:
+
+//Level 1: In this level, you have to deal with the wanderer. The wanderer is a blind character that moves in an unpredictable pattern. However, the wanderer possesses one of the modest weapons: an auto-gun that will shoot you directly if you’re in the span of vision of the gun (that is the same row or the same column unless being blocked by the wall). The auto-gun needs 5 seconds to revive before it can continue shooting. Moreover, there is an old lady (not shown) guarding the door. She will only open the door if you bribe her with 5 golden coins.
+
+Be aware, being hit by the bullet costs you 10% health, and being hit by the wanderer costs you 100% health.
+
+Target: collect 5 coins and don’t let your health reach zero.
+
+Press Enter to continue.//
+
+//Level 2: In this level, you have to deal with the guard. The guard is not blind like the wanderer, and unlike the wanderer who’s going around, the guard will deliberately hunt you. The problem is the guard is lazy, so only when you get into his vision does his hunting mode is on. Also, he’s very proud of his balaclava so while he’s moving with his balaclava on, he does not know where you’ve moved. So he just stands where you were and continues the cycle.
+
+Now, to get through this level, you need to collect a key. This key has a sensor on it, that once you pick it up, the guard will know immediately and race you. He’ll have the same pace as you: you move one step, he moves one step, and if you reach the door first or equal to him, congratulations, you’ve escaped! During the race, touching the guard will not kill you.
+
+Be aware, being hit by the guard costs you 100% health.
+
+Target: collect the key, race the guard and don’t let your health reach zero.
+
+Hints: you have to lure the guard away.
+
+Press Enter to continue.//
+
+//Level 3: Realizing that working solos cannot prevent you from escaping, the guard and the wanderer decide to work together. Moreover, they realize placing the key anywhere is not a good strategy so the wanderer keeps the key this time.
+
+Now, to get through this level, you need to collect six poisons. After you gather all six poisons, you can use it to poison the wanderer by hitting the wanderer head-on using the poisons. The guard is immortal. Like the previous level, the key also has a sensor, so you’ll be in a race with the guard again.
+
+Be aware, being hit by the guard costs you 100% health, being hit by the bullet costs you 10% health, and being hit by the wanderer costs you 100% health.
+
+If you want your name on the table of time record, complete it in the shortest time possible and ta-da, you’re on the golden table with your name! Remember: the time only records in level three only. The two prior levels are to help you get accustomed to our enemies.
+
+Target: collect six poisons, race the guard and don’t let your health reach zero.
+
+Press Enter to continue.//
+
+Right now, whenever the game is played, it does not shows any description. I want to include a description before any game start. 
+
+There are some requirements for the introductory screen:
+    - The introductory screen should be implemented in GamePanel.java. (No Swing or AWT components). 
+    - The introductory screen should have a dark background. The game title should be displayed in large. It should appear one by one, not at the same time, by 100 characters per second.
+    - While the title screen is active, nothing in the game world should move or change.
+
+I will run Main.java to check this feature.
 
 Result:      
 Verified by: 
