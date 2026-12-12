@@ -570,20 +570,9 @@ I will run Main.java to check the maze
 
 Result:      ACCEPT
 Verified by: Running and Reading
-Went wrong:  Runtime Error. Then I ask Zoo code there's a runtime error since it compile just fine, and it finds the error. The error was that it uses miliseconds, and once miliseconds get too high, because it converse miliseconds to interger, it becomes a negative number. Zoo should have convert it after doing the arthmetic operation, not before. Since this is an easy fix, I do it myself after spotting the error.
+Went wrong:  Runtime Error. Then I ask Zoo code there's a runtime error since it compile just fine, and it finds the error. The error was that it uses miliseconds, and once miliseconds get too high, because it converse miliseconds to interger, it becomes a negative number. Zoo should have convert it after doing the arthmetic operation, not before. Since this is an easy fix, I do it myself after spotting the error. 
 
 ### Entry 37 — <step 13>
-Prompt(s):   Refer to AGENTS.md for more information about this project
-
-I've added a compilations of coins dimension in 01coin.png. There are 8 coins, and the different coins image are meant to animate the coin swirling around. Please devided the 8 coins into 8 equals part, each 120x120 and then each of the frames of the coin should be framed to 20 x 20 pixel and replace the current coin art. You should set about 0.5s/frame when you replace the current coin; and the coin loop forever unless being touched. Furthermore, scale the poison.png to 20 x 20 size
-
-I will run Main.java to check the maze
-
-Result:      
-Verified by: 
-Went wrong:  
-
-### Entry 38 — <step 13>
 Prompt(s):   Refer to AGENTS.md for more information about this project
 
 I've added bird.png, bird2.png, wanderer.png, wanderer2.png, guard.pnd, guard2.png. The wanderer.png and wanderer2.png is in a special condition, so we should leave it to later. We'll focus on the bird and the guard first.
@@ -594,6 +583,98 @@ I've added bird.png, bird2.png, wanderer.png, wanderer2.png, guard.pnd, guard2.p
 - The default for each new level is bird.png and guard2.png
 
 I will run Main.java to check the maze
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 38 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+You should see that wanderer.png and wanderer2.png does not have convetional square size. Can you please scale them to 30 x 30. Further more, replace the wanderer with the wanderer image. The rule on what to display is that if the wanderer is moving left, use wanderer2.png, if the wanderer is moving right, use wanderer.png. If the wanderer is moving up or down, use the latest png used.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 39 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Right now, in level one, the level ended right after the player collect 5 coins. But I want the level to continue: the player only wins the game when after they have collect 5 coins, they move to the door. There is no race condition with level 1. Modify GameLogic.java, GamePanel.java, Wanderer.java anf Player.java if needed (not necessarify all and not constraint to only that)
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 40 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've just added Door.png. The Door.png is a 36 x 72 (or 72 x 36) image, with the top 36 x 36 depict the door when it's being closed, and the lower 36 x 36 depict the door when it's being opened. In level one, level two and level three, the door stay closed until either:
+- Level 1: all coins are collected
+- Levdl 2 and 3: Race conditions is reached
+
+Using this image, please use it to depict when the door is closed and the door is opened.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 41 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+There's four png file: BulletN.png, BulletW.png, BulletS.png, BulletE.png. Each of those belongs to the Bullet image that is shoot by the wanderer.
+- If the bullet is travelling north, use BulletN.png
+- If the bullet is travelling west, use BulletW.png
+- If the bullet is travelling south, use BulletS.png
+- If the bullet is travelling east, use BulletE.png
+
+Result:      
+Verified by: 
+Went wrong:  
+
+### Entry 42 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Right now, the logic of the wanderer is to change direction when it meets the wall. Can you change the logic to: change direction when it meets a junction: 
+- A junction is defined as: if at a certain cell, there is a new possible direction, not including turning back and going forward, then it's a junction.
+- When the wandered meets a junction, it picks random one of the direction. There are two cases: if the cell forward is a wall, it can turn back. If the cell forward isn't a wall, it can't choose turn back.
+
+Please verify with me concerning this prompt if there's anything ambigious you want to clarify before making edits.
+
+Result:      
+Verified by: 
+Went wrong:  
+
+### Entry 43 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+The poison and the key inside this game is currently standing still. Makes it jump up and down.
+
+This is one of the potential method that you can use as a reference:
+
+public void draw(Graphics2D g, double xx, double yy, int frameW, int frameH) {
+        //update x and y
+        this.x = xx;
+        this.y = yy;
+
+        // Calculate scale factor -> constant can be any value that works for your design
+        this.scale = frameW / 300;
+
+        // Resets animation loop -> you could also have it switch directions! Try out ideas and see what works.
+        if (this.animationStep > (3 * this.scale)) {
+            this.animationStep = 0;
+        }
+
+        // Convert to int for draw image and apply animation on the y axis
+        int px = (int) x;
+        int py = (int) y - animationStep * scale;
+
+        // Draw the image at the x/y location. The image size is defined by width and height
+        g.drawImage(image, px, py, this.image.getWidth(), this.image.getHeight(), null);
+
+        // Increment the animation loop
+        this.animationStep += Math.max(1 * this.scale / 2, 1);
+    }
 
 Result:      
 Verified by: 

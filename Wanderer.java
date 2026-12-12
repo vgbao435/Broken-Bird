@@ -1,3 +1,4 @@
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -9,10 +10,11 @@ import java.util.Random;
  * GamePanel.
  * <p>
  * Movement rule: the wanderer keeps walking in its current direction, one cell
- * per step, until the cell ahead is a wall. When it meets a wall it picks one
- * of
- * the four directions at random (the current direction is a valid choice) and
- * continues from there on the next step.
+ * per step. It only changes direction at a junction — a cell where at least
+ * one side (relative to its facing) is open. At a junction it picks a random
+ * valid direction: forward, left, right, and turn-back (turn-back is only
+ * allowed when forward is a wall). On a straight corridor it keeps going
+ * forward; at a dead end it turns back.
  * <p>
  * Span of vision: when the wanderer stands at row y and column x, its vision
  * covers every cell along column x and row y, in both directions, until the
@@ -47,7 +49,8 @@ class Wanderer {
     // The wanderer's current direction index (starts moving right)
     private int dir;
 
-    // Facing direction for display: 0 = right (wanderer.png), 1 = left (wanderer2.png).
+    // Facing direction for display: 0 = right (wanderer.png), 1 = left
+    // (wanderer2.png).
     // Up/down moves keep the last horizontal direction. Default is 0 (right).
     private int facing = 0;
 
@@ -93,19 +96,55 @@ class Wanderer {
     }
 
     /**
-     * Advances the wanderer by one step. It walks straight while the cell ahead
-     * is open; when the cell ahead is a wall (or out of range) it first picks a
-     * new random direction and then attempts the move.
+     * Advances the wanderer by one step. The decision is made from the current
+     * cell, relative to the wanderer's facing direction:
+     * <ul>
+     * <li>A <b>junction</b> (at least one side open) triggers a random choice
+     * among the valid directions: forward, left, right, and — only when
+     * forward is a wall — turn back.</li>
+     * <li>A <b>straight corridor</b> (both sides closed, forward open) simply
+     * continues forward.</li>
+     * <li>A <b>dead end</b> (both sides closed, forward a wall) turns back.</li>
+     * </ul>
      */
     public void step() {
         // A dead wanderer no longer moves.
         if (dead) {
             return;
         }
-        // If blocked ahead, choose a random direction (may include the current one)
-        if (isBlocked(row + DR[dir], col + DC[dir])) {
-            dir = rng.nextInt(NUM_DIRECTIONS);
+        // Directions relative to the current facing: forward = dir,
+        // back = (dir + 2) % 4, left = (dir + 3) % 4, right = (dir + 1) % 4.
+        int back = (dir + 2) % NUM_DIRECTIONS;
+        int left = (dir + 3) % NUM_DIRECTIONS;
+        int right = (dir + 1) % NUM_DIRECTIONS;
+
+        boolean forwardOpen = !isBlocked(row + DR[dir], col + DC[dir]);
+        boolean leftOpen = !isBlocked(row + DR[left], col + DC[left]);
+        boolean rightOpen = !isBlocked(row + DR[right], col + DC[right]);
+
+        if (leftOpen || rightOpen) {
+            // Junction: gather the valid directions and pick one at random.
+            // Turn back is offered only when forward is a wall.
+            ArrayList<Integer> options = new ArrayList<>();
+            if (forwardOpen) {
+                options.add(dir);
+            }
+            if (leftOpen) {
+                options.add(left);
+            }
+            if (rightOpen) {
+                options.add(right);
+            }
+            if (!forwardOpen) {
+                options.add(back);
+            }
+            dir = options.get(rng.nextInt(options.size()));
+        } else if (!forwardOpen) {
+            // Dead end: the only open cell is behind, so turn back.
+            dir = back;
         }
+        // Straight corridor: keep the current direction and walk forward.
+
         // Move one cell in the current direction if it is open
         int nextRow = row + DR[dir];
         int nextCol = col + DC[dir];
