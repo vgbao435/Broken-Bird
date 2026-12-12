@@ -9,7 +9,7 @@
  * delay between steps) live in GamePanel.
  *
  * @author vu118
- * @version Dec 9, 2026
+ * @version Dec 12, 2026
  */
 class Bullet {
 
@@ -96,5 +96,19 @@ class Bullet {
      */
     public void kill() {
         alive = false;
+    }
+
+    /**
+     * @return the bullet's row delta per step (-1, 0, or 1)
+     */
+    public int getDr() {
+        return dr;
+    }
+
+    /**
+     * @return the bullet's column delta per step (-1, 0, or 1)
+     */
+    public int getDc() {
+        return dc;
     }
 }

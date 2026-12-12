@@ -12,12 +12,12 @@ import java.util.Random;
  * coloring and timing live in GamePanel.
  *
  * @author vu118
- * @version Dec 9, 2026
+ * @version Dec 11, 2026
  */
 class Coin {
 
-    // The coin's size in pixels (10 x 10)
-    public static final int SIZE = 10;
+    // The coin's size in pixels (20 x 20), matching the scaled coin frames
+    public static final int SIZE = 20;
 
     // The coin's grid coordinates
     private final int row;

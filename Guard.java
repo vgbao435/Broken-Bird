@@ -26,7 +26,7 @@ import java.util.Queue;
  * It has no dependency on java.awt or Swing: all coloring lives in GamePanel.
  *
  * @author vu118
- * @version Dec 9, 2026
+ * @version Dec 11, 2026
  */
 class Guard {
 
@@ -70,6 +70,10 @@ class Guard {
     // guard has reached the door when this equals racePath.size() - 1.
     private int raceIndex = 0;
 
+    // Facing direction: 0 = right (guard.png), 1 = left (guard2.png).
+    // Up/down moves keep the last horizontal direction. Default is 1 (left).
+    private int facing = 1;
+
     /**
      * Creates a guard on the given grid, locating the 'G' start cell and
      * converting it to floor, then seeding its span of vision.
@@ -108,6 +112,13 @@ class Guard {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * @return the guard's facing direction: 0 = right, 1 = left
+     */
+    public int getFacing() {
+        return facing;
     }
 
     /**
@@ -150,8 +161,16 @@ class Guard {
         }
         raceIndex++;
         int[] cell = racePath.get(raceIndex);
+        int prevRow = row;
+        int prevCol = col;
         row = cell[0];
         col = cell[1];
+        // Update facing based on horizontal movement (up/down keeps last facing)
+        if (col < prevCol) {
+            facing = 1;
+        } else if (col > prevCol) {
+            facing = 0;
+        }
     }
 
     /**
@@ -288,10 +307,18 @@ class Guard {
         // falling back to the column axis when blocked (walls stop the move).
         int dr = Integer.signum(targetRow - row);
         int dc = Integer.signum(targetCol - col);
+        int prevRow = row;
+        int prevCol = col;
         if (dr != 0 && !isBlocked(row + dr, col)) {
             row += dr;
         } else if (dc != 0 && !isBlocked(row, col + dc)) {
             col += dc;
+        }
+        // Update facing based on horizontal movement (up/down keeps last facing)
+        if (col < prevCol) {
+            facing = 1;
+        } else if (col > prevCol) {
+            facing = 0;
         }
 
         // Reaching the remembered cell re-enables the span of vision.

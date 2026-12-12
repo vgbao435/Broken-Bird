@@ -15,12 +15,12 @@ Twist: Record the time (in seconds) of the play and shows the top ten score with
 | 7 | Restart feature | test + run | yes |
 | 8 | Second level: monster (chase if detected player) + lose condition | run + test | yes |
 | 9 | Win condition level 2: Take the key in the map, and race the monster to the gate. It uses BFS to reach the gate from where it was standing. The guard doesn't move if it does not detect the player. | run + test | yes |
-| 10 | Title screen + status line | eyes |
-| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | no |
-| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | no |
-| 13 | Animation + hit and pickup effects | eyes + run | no |
-| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | no |
-| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | no |
+| 10 | Title screen + status line | eyes | yes |
+| 11 | Third level: Both monster and kill condition for the first monster: after collecting 6 poisons, touch the first monster to kill. The second monster is unkillable. The lose condition is the same. | test + run | yes |
+| 12 | Win condition level 3: Kill the first monster and reach the gate before the second monster. Hint: you have to lure the guard away, since it starts right next to the door | test + run | yes |
+| 13 | Animation + hit and pickup effects | eyes + run | yes |
+| 14 | Twist, part 1: Record the time (in seconds) to complete a game in Level 3 and keep it in the file. Sort the time after each run. A skip level does not count. The record is strictly for level 3. | test + run | yes |
+| 15 | Twist, part 2: Shows the table as soon as level 3 starts. Ask for the player's name after the player wins. Update 10 runs with names over the run in Level 3 if needed. If time is equal, sorted by name. | test + run | yes |
 
 
 ## Tour for the grader
@@ -69,6 +69,7 @@ Went wrong:  Zoo change my original design of the grid. Also, Zoo did not follow
 
 ### Entry 3 — <step 1>
 Prompt(s):   The grid that you copy is different from the original grid. In specific, in 10th row. The file Grid.java is strictly about the grid only: no java.awt or Swing imports in Grid. The  coloring should be done in GamePanel.java. Furthermore, please refer to AGENTS.md for how to write code and note.
+
 Result:      ACCEPT
 Verified by: Running the code to see the outcome.
 Went wrong:  Nothing.
@@ -411,6 +412,320 @@ Currently, the race condition starts when the player picks up 6 poisons, when it
 
 I will use java Main.java to test. You may modify Guard.java, Player.java, Wanderer.java and GamePanel.java.
 
-Result:      
+Result:      ACCEPT
 Verified by: Running
-Went wrong:  
+Went wrong:  Nothing
+
+### Entry 26 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I just added Keys.png, Poison.png, Wall.png, Wall3.png, Tiles12.png and Tiles3.png
+
+Using PixelSprite.java and implement in GamePanel.java:
+- Replace current design of key by Keys.png
+- Replace current design of poison by Poison.png
+- Replace current design of wall in level 1 and 2 by Wall.png
+- Replace current design of wall in level 3 by Wall3.png
+- Replace current design of floor in level 1 and 2 by Tiles12.png
+- Replace current design of floor in level 3 by Tiles3.png
+
+Before you implement the design, please check if the design compile to those role:
+- Design of walls and tire have to be strictly correct with the initial size.
+- Design of poison and key do not have to adhere the initial design. However, they must have their size smaller than the floor size in pixels.
+
+I will test the design by running java Main.java.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  The Wall.png and the Tiles12.png did not qualify the requirement.
+
+### Entry 27 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I just added new Wall.png, Tiles12.png
+
+Using PixelSprite.java and implement in GamePanel.java:
+- Replace current design of wall in level 1 and 2 by Wall.png
+- Replace current design of floor in level 1 and 2 by Tiles.png
+
+I Know that they are 40 x 40 so please scale them to 36 x 36 and apply to all of the walls and floors.
+
+I will test the design by running java Main.java.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing (except that the design looks so ugly)
+
+### Entry 28 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+For level 3, please add a bar where a is shows the number of poison collected: Every times a poison is collected, the bar shows (number of poisons) / 6, with the maximum of 6 poisons. After 6 poisons was collected, the bar will dissappear and shows a status: poison can be activated to kill the wanderer.
+
+Can you uninstall the wall from all the levels, and use the tiles only?
+
+Result:      REJECT
+Verified by: Running
+Went wrong:  The second request was ambigious, and that led to Zoo Code thinking what I want was to replace the wall with another tiles.png image, since I have two tiles.png and tiles12.png.
+
+### Entry 29 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I want the wall to keep being the wall, but stop using wall.png to illustrate the wall, instead using the original method to portray the wall, like the currect wall in level 3
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 30 — <step 14>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+From the start, create a file HighScore.text. The purpose of this file is to record the top 10 score for level 3.
+
+When level 3 starts, include a timer in the side bar that shows how long the level 3 has begun. Record it in the HighScore.text and sort from the shortest time to the longest time.
+
+Result:      ACCEPT
+Verified by: Reading the code
+Went wrong:  Nothing
+
+### Entry 31 — <step 14>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Create a new class called HighScoreTable.java (not swing or awt, those should be handled in GamePanel.java). This will be the file that is responsible for the logic of the HighScore. There are sone rule about the high score:
+    - The high score only counts when the player win the game. In the case when the player stop the game when they haven't won yet, or lose, don't record the game.
+    - If the player wins the game, there should be a pop-up text that ask the player to type in their name. Then, the time and the name should be stored in HighScore.text in the format: [time] [name] as one line. For the next entry use another line.
+    - Create a Memory.java (pure logic). Everytime HighScore.txt receive a new entry, it should be parsed into Memory.java. There, Memory.java will sort the time from the shortest time to the longest time and the type back in HighScore.txt. Notice: If this has been implemented one way or another in the code, please ask my permission before implementing it.
+
+Result:      ACCEPT
+Verified by: Reading the code
+Went wrong:  From my point of view, nothing go wrong. But the next prompt will verify my concern.
+
+### Entry 32 — <step 15>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+In GamePanel.java, when level three starts, shows the table that has the following format:
+
+| # | Time | Name | 
+|---|------|--------|
+| 1 | Time 1 | Name 1 | 
+| 2 | Time 2 | Name 2 |
+| 3 | Time 3 | Name 3 |
+| 4 | Time 4 | Name 4 |
+| . | ...... | ...... |
+| 10 | Time 10 | Name 10 |
+
+The table should be updated after every restart if needed.
+
+Before implementing this feature, answer me one question: Is the current file remembering the time even after the program ended?
+
+Result:      REJECT
+Verified by: Running
+Went wrong:  Runtime error
+
+### Entry 33 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Create the file GameLogic.java. No features will be implemented in this step. The only thing in this step is seperate the game logic from GamePanel.java so GamePanel.java is purely about art and animation only.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing, the runtime error is still there, but it's because the only task I ask for this step is to seperate the GameLogic.java from the GamePanel.java, not resolving the error.
+
+### Entry 34 — <step 15>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+There's currently a compile error regarding the tiles3.png. Please fix that.
+Also, when I meant the table shows, what I meant is it should be showsn alongside the bar, not as a pop-up that only shows when level 3 starts.
+Add a mechanism to sort the text by name when there are two entry with the same time.
+The level should also stops at level 3 only, there should be no level 4.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 35 — <step 10>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Create a title screen that appears when the game first starts, before Level 1 begins.
+There are some requirements for the title screen:
+    - The title screen should be implemented in GamePanel.java using a game state (TITLE and PLAYING). (No Swing or AWT components). 
+    - The title screen should have a dark background. The game title should be displayed in large, centered text, while the goal and control instructions should be displayed below it in smaller, centered text
+    - Use the following exact wording.
+        - Title: BROKEN BIRD
+        - Goal: COMPLETE 3 LEVELS OF THE GAME
+        - Controls: PRESS ENTER TO START, PRESS ARROWS TO CONTROL THE PLAYER, AND PRESS S TO SKIP LEVELS 1 AND 2.
+    - While the title screen is active, nothing in the game world should move or change.
+
+I will run Main.java to check the maze
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 36 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've added a compilations of coins dimension in 01coin.png. There are 8 coins, and the different coins image are meant to animate the coin swirling around. Please devided the 8 coins into 8 equals part, each 120x120 and then each of the frames of the coin should be framed to 20 x 20 pixel and replace the current coin art. You should set about 0.5s/frame when you replace the current coin; and the coin loop forever unless being touched. Furthermore, scale the poison.png to 20 x 20 size
+
+I will run Main.java to check the maze
+
+Result:      ACCEPT
+Verified by: Running and Reading
+Went wrong:  Runtime Error. Then I ask Zoo code there's a runtime error since it compile just fine, and it finds the error. The error was that it uses miliseconds, and once miliseconds get too high, because it converse miliseconds to interger, it becomes a negative number. Zoo should have convert it after doing the arthmetic operation, not before. Since this is an easy fix, I do it myself after spotting the error. 
+
+### Entry 37 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've added bird.png, bird2.png, wanderer.png, wanderer2.png, guard.pnd, guard2.png. The wanderer.png and wanderer2.png is in a special condition, so we should leave it to later. We'll focus on the bird and the guard first.
+
+- If the bird.png, bird2.png, guard.png and guard2.png is not scaled to 30 x 30, please do so.
+- After than, replace the player with the bird image and the guard with the guard image.
+- The rule on what to display is that if the player is moving left, use bird2.png, if the player is moving right, use bird.png. If the player is moving up or down, use the latest png used. If the guard is moving left, use bird2.png, if the player is moving right, use bird.png. If the player is moving up or down, use the latest png used.
+- The default for each new level is bird.png and guard2.png
+
+I will run Main.java to check the maze
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 38 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+You should see that wanderer.png and wanderer2.png does not have convetional square size. Can you please scale them to 30 x 30. Further more, replace the wanderer with the wanderer image. The rule on what to display is that if the wanderer is moving left, use wanderer2.png, if the wanderer is moving right, use wanderer.png. If the wanderer is moving up or down, use the latest png used.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 39 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Right now, in level one, the level ended right after the player collect 5 coins. But I want the level to continue: the player only wins the game when after they have collect 5 coins, they move to the door. There is no race condition with level 1. Modify GameLogic.java, GamePanel.java, Wanderer.java anf Player.java if needed (not necessarify all and not constraint to only that)
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 40 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+I've just added Door.png. The Door.png is a 36 x 72 (or 72 x 36) image, with the top 36 x 36 depict the door when it's being closed, and the lower 36 x 36 depict the door when it's being opened. In level one, level two and level three, the door stay closed until either:
+- Level 1: all coins are collected
+- Levdl 2 and 3: Race conditions is reached
+
+Using this image, please use it to depict when the door is closed and the door is opened.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 41 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+There's four png file: BulletN.png, BulletW.png, BulletS.png, BulletE.png. Each of those belongs to the Bullet image that is shoot by the wanderer.
+- If the bullet is travelling north, use BulletN.png
+- If the bullet is travelling west, use BulletW.png
+- If the bullet is travelling south, use BulletS.png
+- If the bullet is travelling east, use BulletE.png
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 42 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Right now, the logic of the wanderer is to change direction when it meets the wall. Can you change the logic to: change direction when it meets a junction: 
+- A junction is defined as: if at a certain cell, there is a new possible direction, not including turning back and going forward, then it's a junction.
+- When the wandered meets a junction, it picks random one of the direction. There are two cases: if the cell forward is a wall, it can turn back. If the cell forward isn't a wall, it can't choose turn back.
+
+Please verify with me concerning this prompt if there's anything ambigious you want to clarify before making edits.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 43 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+The poison and the key inside this game is currently standing still. Makes it jump up and down.
+
+This is one of the potential method that you can use as a reference:
+
+public void draw(Graphics2D g, double xx, double yy, int frameW, int frameH) {
+        //update x and y
+        this.x = xx;
+        this.y = yy;
+
+        // Calculate scale factor -> constant can be any value that works for your design
+        this.scale = frameW / 300;
+
+        // Resets animation loop -> you could also have it switch directions! Try out ideas and see what works.
+        if (this.animationStep > (3 * this.scale)) {
+            this.animationStep = 0;
+        }
+
+        // Convert to int for draw image and apply animation on the y axis
+        int px = (int) x;
+        int py = (int) y - animationStep * scale;
+
+        // Draw the image at the x/y location. The image size is defined by width and height
+        g.drawImage(image, px, py, this.image.getWidth(), this.image.getHeight(), null);
+
+        // Increment the animation loop
+        this.animationStep += Math.max(1 * this.scale / 2, 1);
+    }
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
+
+### Entry 44 — <step 13>
+Prompt(s):   Refer to AGENTS.md for more information about this project
+
+Description for level:
+
+//Level 1: In this level, you have to deal with the wanderer. The wanderer is a blind character that moves in an unpredictable pattern. However, the wanderer possesses one of the modest weapons: an auto-gun that will shoot you directly if you’re in the span of vision of the gun (that is the same row or the same column unless being blocked by the wall). The auto-gun needs 5 seconds to revive before it can continue shooting. Moreover, there is an old lady (not shown) guarding the door. She will only open the door if you bribe her with 5 golden coins.
+
+Be aware, being hit by the bullet costs you 10% health, and being hit by the wanderer costs you 100% health.
+
+Target: collect 5 coins and don’t let your health reach zero.
+
+Press Enter to continue.//
+
+//Level 2: In this level, you have to deal with the guard. The guard is not blind like the wanderer, and unlike the wanderer who’s going around, the guard will deliberately hunt you. The problem is the guard is lazy, so only when you get into his vision does his hunting mode is on. Also, he’s very proud of his balaclava so while he’s moving with his balaclava on, he does not know where you’ve moved. So he just stands where you were and continues the cycle.
+
+Now, to get through this level, you need to collect a key. This key has a sensor on it, that once you pick it up, the guard will know immediately and race you. He’ll have the same pace as you: you move one step, he moves one step, and if you reach the door first or equal to him, congratulations, you’ve escaped! During the race, touching the guard will not kill you.
+
+Be aware, being hit by the guard costs you 100% health.
+
+Target: collect the key, race the guard and don’t let your health reach zero.
+
+Hints: you have to lure the guard away.
+
+Press Enter to continue.//
+
+//Level 3: Realizing that working solos cannot prevent you from escaping, the guard and the wanderer decide to work together. Moreover, they realize placing the key anywhere is not a good strategy so the wanderer keeps the key this time.
+
+Now, to get through this level, you need to collect six poisons. After you gather all six poisons, you can use it to poison the wanderer by hitting the wanderer head-on using the poisons. The guard is immortal. Like the previous level, the key also has a sensor, so you’ll be in a race with the guard again.
+
+Be aware, being hit by the guard costs you 100% health, being hit by the bullet costs you 10% health, and being hit by the wanderer costs you 100% health.
+
+If you want your name on the table of time record, complete it in the shortest time possible and ta-da, you’re on the golden table with your name! Remember: the time only records in level three only. The two prior levels are to help you get accustomed to our enemies.
+
+Target: collect six poisons, race the guard and don’t let your health reach zero.
+
+Press Enter to continue.//
+
+Right now, whenever the game is played, it does not shows any description. I want to include a description before any game start. 
+
+There are some requirements for the introductory screen:
+    - The introductory screen should be implemented in GamePanel.java. (No Swing or AWT components). 
+    - The introductory screen should have a dark background. The game title should be displayed in large. It should appear one by one, not at the same time, by 100 characters per second.
+    - While the title screen is active, nothing in the game world should move or change.
+
+I will run Main.java to check this feature.
+
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
