@@ -726,6 +726,6 @@ There are some requirements for the introductory screen:
 
 I will run Main.java to check this feature.
 
-Result:      
-Verified by: 
-Went wrong:  
+Result:      ACCEPT
+Verified by: Running
+Went wrong:  Nothing
