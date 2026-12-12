@@ -39,6 +39,12 @@ class GamePanel extends JPanel {
     // still enforces its own minimum 5s interval between real shots.
     private static final int FIRE_CHECK_DELAY = 200;
 
+    // Pixels the key and poison drift up before snapping back to their base cell
+    // (the full "hop" amplitude for their jump-up-and-down animation).
+    private static final int JUMP_MAX = 6;
+    // Pixels the key and poison drift up on each repaint (the hop speed).
+    private static final int JUMP_STEP = 1;
+
     // Placeholder colors for each kind of cell
     private static final Color WALL_COLOR = Color.decode("#3a3a3a");
     private static final Color FLOOR_COLOR = Color.decode("#8a7a5c");
@@ -136,6 +142,12 @@ class GamePanel extends JPanel {
     // Pre-scaled 20x20 copy of Poison.png, built once in the constructor so
     // drawPoison blits a same-size image instead of resizing every frame.
     private BufferedImage poisonImg20;
+
+    // Vertical hop offsets for the key and poison, advanced on each repaint in
+    // drawKey/drawPoison and reset to 0 once they reach JUMP_MAX (so the sprite
+    // jumps up and down instead of standing still).
+    private int keyJumpStep;
+    private int poisonJumpStep;
 
     // Pre-scaled 36x36 copy of the floor art (from the 40x40 Tiles12.png). Built
     // once in the constructor and reused on every level (1-3), so drawGrid just
@@ -775,15 +787,21 @@ class GamePanel extends JPanel {
         BufferedImage img = keySprite.getImage();
         int px = key.getCol() * CELL_SIZE;
         int py = key.getRow() * CELL_SIZE;
+        // Advance the hop; reset once past the peak so the key jumps up and down.
+        keyJumpStep += JUMP_STEP;
+        if (keyJumpStep > JUMP_MAX) {
+            keyJumpStep = 0;
+        }
         if (img == null) {
             int offset = (CELL_SIZE - Key.SIZE) / 2;
             g.setColor(KEY_COLOR);
-            g.fillRect(px + offset, py + offset, Key.SIZE, Key.SIZE);
+            g.fillRect(px + offset, py + offset - keyJumpStep, Key.SIZE, Key.SIZE);
             return;
         }
-        // Center the image (kept smaller than the floor cell) within the cell.
+        // Center the image (kept smaller than the floor cell) within the cell,
+        // shifted up by the current hop offset.
         int ox = px + (CELL_SIZE - img.getWidth()) / 2;
-        int oy = py + (CELL_SIZE - img.getHeight()) / 2;
+        int oy = py + (CELL_SIZE - img.getHeight()) / 2 - keyJumpStep;
         g.drawImage(img, ox, oy, null);
     }
 
@@ -800,15 +818,21 @@ class GamePanel extends JPanel {
         BufferedImage img = poisonImg20;
         int px = poison.getCol() * CELL_SIZE;
         int py = poison.getRow() * CELL_SIZE;
+        // Advance the hop; reset once past the peak so the poison jumps up and down.
+        poisonJumpStep += JUMP_STEP;
+        if (poisonJumpStep > JUMP_MAX) {
+            poisonJumpStep = 0;
+        }
         if (img == null) {
             int offset = (CELL_SIZE - Poison.SIZE) / 2;
             g.setColor(POISON_COLOR);
-            g.fillRect(px + offset, py + offset, Poison.SIZE, Poison.SIZE);
+            g.fillRect(px + offset, py + offset - poisonJumpStep, Poison.SIZE, Poison.SIZE);
             return;
         }
-        // Center the image (kept smaller than the floor cell) within the cell.
+        // Center the image (kept smaller than the floor cell) within the cell,
+        // shifted up by the current hop offset.
         int ox = px + (CELL_SIZE - img.getWidth()) / 2;
-        int oy = py + (CELL_SIZE - img.getHeight()) / 2;
+        int oy = py + (CELL_SIZE - img.getHeight()) / 2 - poisonJumpStep;
         g.drawImage(img, ox, oy, null);
     }
 
