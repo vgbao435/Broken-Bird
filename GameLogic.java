@@ -20,7 +20,7 @@ import java.util.ArrayList;
  * board never counts against the player's run time.
  *
  * @author vu118
- * @version Dec 11, 2026
+ * @version Dec 12, 2026
  */
 class GameLogic {
 
@@ -111,13 +111,16 @@ class GameLogic {
         key = null;
         poison = null;
         // Level one features the wanderer (the first hunter) plus 5 collectible
-        // coins as its win condition.
+        // coins: the level is won only after all coins are collected AND the
+        // player steps onto the door (no race on level one).
         if (currentLevel == 1) {
             wanderer = new Wanderer(grid);
             // Plant 5 coins at random cells (never on a wall, never on the door,
             // never on the cell the player originally started on).
             coins = Coin.plant(grid, player.getStartRow(), player.getStartCol(),
                     COIN_COUNT);
+            // The win check needs the door cell's coordinates.
+            locateDoor();
         }
         // Level two features the guard (the second hunter). It spots and chases
         // the player until the key is taken; then it races the player to the door.
@@ -242,6 +245,52 @@ class GameLogic {
      */
     public ArrayList<Coin> getCoins() {
         return coins;
+    }
+
+    /**
+     * @return the number of planted coins the player has already collected
+     *         (level one only; 0 on other levels)
+     */
+    public int getCollectedCoinCount() {
+        if (currentLevel != 1) {
+            return 0;
+        }
+        int collected = 0;
+        for (Coin coin : coins) {
+            if (coin.isCollected()) {
+                collected++;
+            }
+        }
+        return collected;
+    }
+
+    /**
+     * @return true once every planted coin of level one has been collected
+     */
+    public boolean allCoinsCollected() {
+        return currentLevel == 1 && getCollectedCoinCount() == COIN_COUNT;
+    }
+
+    /**
+     * The door state, read by the view to pick which half of Door.png to draw.
+     * The door stays closed until the level's opening condition is met: on level
+     * one that is collecting every coin, and on levels two and three it is the
+     * race condition (the guard switching to its race-to-door, i.e. the moment
+     * the key is taken or the wanderer is poisoned). A maze with no door cell is
+     * never open.
+     *
+     * @return true once the door should be drawn in its open state
+     */
+    public boolean isDoorOpen() {
+        if (doorRow < 0) {
+            return false;
+        }
+        if (currentLevel == 1) {
+            return allCoinsCollected();
+        }
+        // Levels two and three: the race condition is reached once the guard
+        // starts racing to the door.
+        return guard != null && guard.isRacing();
     }
 
     /**
@@ -468,27 +517,36 @@ class GameLogic {
         }
     }
 
-    // Win condition: the player collects a coin by stepping onto its cell. A
-    // coin disappears once picked up and counts only once. When every planted
-    // coin has been collected the player wins; latch the outcome so GamePanel
-    // offers to restart the level or continue to the next one. The coin win
-    // condition only applies to level one (other levels have no planted coins),
-    // so skip it elsewhere to avoid an immediate empty-collection win.
+    // Pickup: the player collects a coin by stepping onto its cell. A coin
+    // disappears once picked up and counts only once. Collecting the last coin
+    // does NOT end the level by itself: the player must then step onto the
+    // door (see checkLevel1Door). Only applies to level one (other levels have
+    // no planted coins), so skip it elsewhere.
     private void checkCoins() {
         if (currentLevel != 1) {
             return;
         }
-        int remaining = 0;
         for (Coin coin : coins) {
             if (!coin.isCollected() && coin.getRow() == player.getRow()
                     && coin.getCol() == player.getCol()) {
                 coin.collect();
             }
-            if (!coin.isCollected()) {
-                remaining++;
-            }
         }
-        if (remaining == 0) {
+        checkLevel1Door();
+    }
+
+    // Win condition (level one only): once every planted coin has been
+    // collected, the level ends (won) when the player steps onto the door
+    // cell. There is no race on level one: stepping on the door before all
+    // coins are collected does nothing.
+    private void checkLevel1Door() {
+        if (currentLevel != 1 || doorRow < 0) {
+            return;
+        }
+        if (!allCoinsCollected()) {
+            return;
+        }
+        if (player.getRow() == doorRow && player.getCol() == doorCol) {
             endLevel(true);
         }
     }

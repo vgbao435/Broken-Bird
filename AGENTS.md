@@ -21,4 +21,4 @@ the exit door, then races the unkillable second attacker to reach it first.
 - Game rules in classes with no Swing, one class per kind of sprite
 - The `junit-platform-console-standalone-1.14.3.jar` is already in the top folder. Use that jar for testing and nothing else. Don't download or add any other JUnit version or test library
 - @ author: vu118
-- @ version: Dec 11, 2026. Update this information for every file you touch.
+- @ version: Dec 12, 2026. Update this information for every file you touch.

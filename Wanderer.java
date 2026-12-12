@@ -24,7 +24,7 @@ import java.util.Random;
  * converted to floor ('.') so the start no longer occupies a special character.
  *
  * @author vu118
- * @version Dec 9, 2026
+ * @version Dec 12, 2026
  */
 class Wanderer {
 
@@ -46,6 +46,10 @@ class Wanderer {
 
     // The wanderer's current direction index (starts moving right)
     private int dir;
+
+    // Facing direction for display: 0 = right (wanderer.png), 1 = left (wanderer2.png).
+    // Up/down moves keep the last horizontal direction. Default is 0 (right).
+    private int facing = 0;
 
     // The span of vision: true for every cell the wanderer can currently see
     // (its row and column up to the first wall in each direction).
@@ -108,6 +112,12 @@ class Wanderer {
         if (!isBlocked(nextRow, nextCol)) {
             row = nextRow;
             col = nextCol;
+            // Update facing based on horizontal movement (up/down keeps last facing)
+            if (dir == 2) {
+                facing = 1; // left
+            } else if (dir == 3) {
+                facing = 0; // right
+            }
             // The wanderer entered a new cell, so its span of vision shifts with it
             computeVision();
         }
@@ -138,6 +148,13 @@ class Wanderer {
      */
     public int getCol() {
         return col;
+    }
+
+    /**
+     * @return the wanderer's facing direction: 0 = right, 1 = left
+     */
+    public int getFacing() {
+        return facing;
     }
 
     /**

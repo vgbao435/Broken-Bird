@@ -16,7 +16,7 @@ import java.util.List;
  * painting.
  *
  * @author vu118
- * @version Dec 11, 2026
+ * @version Dec 12, 2026
  */
 
 class GamePanel extends JPanel {
@@ -118,11 +118,14 @@ class GamePanel extends JPanel {
     private PixelSprite keySprite;
     private PixelSprite poisonSprite;
 
-    // Bird and guard images: two orientations each (right-facing and left-facing)
+    // Bird, guard, and wanderer images: two orientations each (right-facing and
+    // left-facing)
     private BufferedImage birdRight;
     private BufferedImage birdLeft;
     private BufferedImage guardRight;
     private BufferedImage guardLeft;
+    private BufferedImage wandererRight;
+    private BufferedImage wandererLeft;
 
     // The 8 coin animation frames, each pre-sliced from 01coin.png (a 120x120
     // cell of the 960x120 strip) and scaled down to 20x20. Built once in the
@@ -138,6 +141,14 @@ class GamePanel extends JPanel {
     // once in the constructor and reused on every level (1-3), so drawGrid just
     // blits a same-size image instead of resizing on every cell every frame.
     private BufferedImage tileImg12;
+
+    // The two door frames sliced from Door.png (a 36x72 vertical strip): the
+    // top 36x36 is the closed door and the bottom 36x36 is the open door. Built
+    // once in the constructor and already at CELL_SIZE, so drawGrid blits them
+    // 1:1. Each is null when the file could not be loaded (drawGrid then falls
+    // back to the old colored square).
+    private BufferedImage doorClosed;
+    private BufferedImage doorOpen;
 
     public GamePanel(Color color) {
         sprites = new ArrayList<>();
@@ -157,6 +168,12 @@ class GamePanel extends JPanel {
         coinFrames = loadCoinFrames(coinSheet.getImage());
         // Pre-scale Poison.png to the 20x20 poison size once.
         poisonImg20 = poisonSprite.getScaledImage(Poison.SIZE, Poison.SIZE);
+        // Slice Door.png (a 36x72 strip) into its closed (top) and open (bottom)
+        // 36x36 door frames, each already at the cell size.
+        PixelSprite doorSheet = new PixelSprite("Door.png", 0, 0);
+        BufferedImage[] doorFrames = loadDoorFrames(doorSheet.getImage());
+        doorClosed = doorFrames[0];
+        doorOpen = doorFrames[1];
         // Load bird and guard images (30x30, already scaled on disk)
         PixelSprite birdSpr = new PixelSprite("bird.png", 0, 0);
         PixelSprite bird2Spr = new PixelSprite("bird2.png", 0, 0);
@@ -166,6 +183,11 @@ class GamePanel extends JPanel {
         birdLeft = bird2Spr.getImage();
         guardRight = guardSpr.getImage();
         guardLeft = guard2Spr.getImage();
+        // Load wanderer images, pre-scaled to 30x30 (source images are non-square)
+        PixelSprite wandererSpr = new PixelSprite("wanderer.png", 0, 0);
+        PixelSprite wanderer2Spr = new PixelSprite("wanderer2.png", 0, 0);
+        wandererRight = wandererSpr.getScaledImage(PLAYER_SIZE, PLAYER_SIZE);
+        wandererLeft = wanderer2Spr.getScaledImage(PLAYER_SIZE, PLAYER_SIZE);
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(
@@ -468,6 +490,27 @@ class GamePanel extends JPanel {
         drawBar(g, barX, y, barW, BAR_HEIGHT, health / 100.0, HEALTH_COLOR);
         y += BAR_HEIGHT + BAR_GAP;
 
+        // Coin progress (level one only): how many of the 5 coins are in.
+        // Once all are collected, the hint switches to the door, since the
+        // level is won by stepping onto the door after the last coin.
+        if (logic.getCurrentLevel() == 1) {
+            if (!logic.allCoinsCollected()) {
+                int count = logic.getCollectedCoinCount();
+                g.setColor(HUD_TEXT_COLOR);
+                g.drawString("Coins " + count + "/" + GameLogic.COIN_COUNT, barX, y);
+                y += 14;
+                drawBar(g, barX, y, barW, BAR_HEIGHT,
+                        (double) count / GameLogic.COIN_COUNT, COIN_COLOR);
+                y += BAR_HEIGHT + BAR_GAP;
+            } else {
+                g.setColor(COIN_COLOR);
+                g.drawString("All coins:", barX, y);
+                y += 16;
+                g.drawString("reach the door", barX, y);
+                y += 16 + BAR_GAP;
+            }
+        }
+
         // Bullet revival bar: full (5/5) right after a shot, counting down to 0.
         // This tracks the wanderer, which only exists on level one, so it is
         // skipped when the wanderer is absent (e.g. on level two with the guard).
@@ -665,6 +708,30 @@ class GamePanel extends JPanel {
         return frames;
     }
 
+    // Slices Door.png (a 36x72 vertical strip) into its two 36x36 door frames:
+    // index 0 is the closed door (top) and index 1 is the open door (bottom). The
+    // frames are already at CELL_SIZE, so drawGrid blits them 1:1 with no per-cell
+    // scaling. Returns null when the file could not be read.
+    private BufferedImage[] loadDoorFrames(BufferedImage sheet) {
+        if (sheet == null) {
+            return null;
+        }
+        final int frameW = sheet.getWidth(); // 36
+        final int frameH = sheet.getHeight() / 2; // 36
+        BufferedImage[] frames = new BufferedImage[2];
+        for (int i = 0; i < 2; i++) {
+            BufferedImage cell = new BufferedImage(frameW, frameH,
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D cg = cell.createGraphics();
+            // Destination (0,0..frameW,frameH) <- source band i of the strip.
+            cg.drawImage(sheet, 0, 0, frameW, frameH,
+                    0, i * frameH, frameW, (i + 1) * frameH, null);
+            cg.dispose();
+            frames[i] = cell;
+        }
+        return frames;
+    }
+
     // Draws the key as its Keys.png image centered within its grid cell. A taken
     // key is skipped, so it disappears once picked up. The key is null on other
     // levels, so this is skipped there. Falls back to the old square if the image
@@ -731,9 +798,11 @@ class GamePanel extends JPanel {
         g.drawImage(img, px, py, PLAYER_SIZE, PLAYER_SIZE, null);
     }
 
-    // Draws the wanderer as a 30x30 square centered within its grid cell (levels
+    // Draws the wanderer as a 30x30 image centered within its grid cell (levels
     // one and three; the wanderer is null on other levels, so this is skipped).
     // A poisoned (dead) wanderer is no longer drawn.
+    // wanderer.png (right-facing) or wanderer2.png (left-facing) based on
+    // wanderer.getFacing().
     private void drawWanderer(Graphics2D g) {
         Wanderer wanderer = logic.getWanderer();
         if (wanderer == null || wanderer.isDead()) {
@@ -742,8 +811,13 @@ class GamePanel extends JPanel {
         int offset = (CELL_SIZE - PLAYER_SIZE) / 2;
         int px = wanderer.getCol() * CELL_SIZE + offset;
         int py = wanderer.getRow() * CELL_SIZE + offset;
-        g.setColor(WANDERER_COLOR);
-        g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+        BufferedImage img = (wanderer.getFacing() == 1) ? wandererLeft : wandererRight;
+        if (img == null) {
+            g.setColor(WANDERER_COLOR);
+            g.fillRect(px, py, PLAYER_SIZE, PLAYER_SIZE);
+            return;
+        }
+        g.drawImage(img, px, py, null);
     }
 
     // Draws the guard as a 30x30 guard image centered within its grid cell
@@ -807,9 +881,19 @@ class GamePanel extends JPanel {
                     g.fillRect(x, y, CELL_SIZE, CELL_SIZE);
                 }
                 if (cell == Grid.DOOR) {
-                    int off = (CELL_SIZE - 14) / 2;
-                    g.setColor(DOOR_COLOR);
-                    g.fillRect(x + off, y + off, 14, 14);
+                    // The door shows its closed or open art depending on the
+                    // level's opening condition (GameLogic.isDoorOpen). It is
+                    // drawn full-cell (already at CELL_SIZE) on top of the floor
+                    // tile. Falls back to the old colored square when Door.png
+                    // could not be loaded.
+                    BufferedImage doorImg = logic.isDoorOpen() ? doorOpen : doorClosed;
+                    if (doorImg != null) {
+                        g.drawImage(doorImg, x, y, CELL_SIZE, CELL_SIZE, null);
+                    } else {
+                        int off = (CELL_SIZE - 14) / 2;
+                        g.setColor(DOOR_COLOR);
+                        g.fillRect(x + off, y + off, 14, 14);
+                    }
                 }
             }
         }
