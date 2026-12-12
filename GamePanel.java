@@ -150,6 +150,13 @@ class GamePanel extends JPanel {
     private BufferedImage doorClosed;
     private BufferedImage doorOpen;
 
+    // Four bullet images (20x20), one per travel direction:
+    // N = up, S = down, W = left, E = right.
+    private BufferedImage bulletN;
+    private BufferedImage bulletS;
+    private BufferedImage bulletW;
+    private BufferedImage bulletE;
+
     public GamePanel(Color color) {
         sprites = new ArrayList<>();
         // Build the first level's world (grid + player + wanderer + coins).
@@ -188,6 +195,11 @@ class GamePanel extends JPanel {
         PixelSprite wanderer2Spr = new PixelSprite("wanderer2.png", 0, 0);
         wandererRight = wandererSpr.getScaledImage(PLAYER_SIZE, PLAYER_SIZE);
         wandererLeft = wanderer2Spr.getScaledImage(PLAYER_SIZE, PLAYER_SIZE);
+        // Load the four bullet direction images (20x20, no scaling needed)
+        bulletN = new PixelSprite("BulletN.png", 0, 0).getImage();
+        bulletS = new PixelSprite("BulletS.png", 0, 0).getImage();
+        bulletW = new PixelSprite("BulletW.png", 0, 0).getImage();
+        bulletE = new PixelSprite("BulletE.png", 0, 0).getImage();
         setFocusable(true);
         setBackground(color);
         setPreferredSize(new Dimension(
@@ -633,14 +645,33 @@ class GamePanel extends JPanel {
         g.fillRoundRect(x, y, fillW, h, 6, 6);
     }
 
-    // Draws each live bullet as a 6x6 square centered within its grid cell
+    // Draws each live bullet as its direction image (20x20) centered within its
+    // grid cell. The image chosen depends on the bullet's travel direction:
+    // up → BulletN, down → BulletS, left → BulletW, right → BulletE.
+    // Falls back to the old 6x6 square if the image could not be loaded.
     private void drawBullets(Graphics2D g) {
         int offset = (CELL_SIZE - Bullet.SIZE) / 2;
-        g.setColor(BULLET_COLOR);
         for (Bullet b : logic.getBullets()) {
-            int px = b.getCol() * CELL_SIZE + offset;
-            int py = b.getRow() * CELL_SIZE + offset;
-            g.fillRect(px, py, Bullet.SIZE, Bullet.SIZE);
+            int cellX = b.getCol() * CELL_SIZE;
+            int cellY = b.getRow() * CELL_SIZE;
+            BufferedImage img;
+            if (b.getDr() == -1) {
+                img = bulletN;
+            } else if (b.getDr() == 1) {
+                img = bulletS;
+            } else if (b.getDc() == -1) {
+                img = bulletW;
+            } else {
+                img = bulletE;
+            }
+            if (img == null) {
+                g.setColor(BULLET_COLOR);
+                g.fillRect(cellX + offset, cellY + offset, Bullet.SIZE, Bullet.SIZE);
+            } else {
+                int ox = cellX + (CELL_SIZE - img.getWidth()) / 2;
+                int oy = cellY + (CELL_SIZE - img.getHeight()) / 2;
+                g.drawImage(img, ox, oy, null);
+            }
         }
     }
 
