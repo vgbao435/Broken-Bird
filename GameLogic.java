@@ -344,6 +344,17 @@ class GameLogic {
         }
     }
 
+    /**
+     * Restarts the whole game from the beginning: returns to level one and rebuilds
+     * its world. GamePanel calls this when the player picks "Restart game" in an
+     * end-of-level dialog, so a game can be replayed from level 1 instead of only
+     * replaying the current level.
+     */
+    public void restartGame() {
+        currentLevel = 1;
+        buildWorld();
+    }
+
     // Timer hook: moves the wanderer one step on its own pace, then re-checks
     // for a touch. A no-op on levels without the wanderer.
     public void stepWanderer() {

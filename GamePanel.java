@@ -436,6 +436,11 @@ class GamePanel extends JPanel {
         boolean won = logic.isLevelWon();
         stopTimers();
 
+        // True when the player picks "Restart game" in one of the dialogs below.
+        // A game restart returns to level one (see GameLogic.restartGame) instead
+        // of replaying only the current level.
+        boolean gameRestart = false;
+
         if (won) {
             // A winning level-three run is the only one recorded to the high score.
             // Prompt the player for a name (Swing stays here in GamePanel), then
@@ -444,41 +449,58 @@ class GamePanel extends JPanel {
             if (logic.getCurrentLevel() == 3) {
                 promptAndRecordScore(logic.getElapsedMs());
             }
-            // Level three is the last level, so a win there ends the game: offer
-            // only a replay rather than a "next level" that does not exist.
+            // Level three is the last level, so a win there ends the game: offer a
+            // replay of this level or a restart from level one, but no "next level".
             if (logic.getCurrentLevel() >= GameLogic.MAX_LEVEL) {
-                JOptionPane.showOptionDialog(this,
+                Object[] options = { "Restart level", "Restart game" };
+                int choice = JOptionPane.showOptionDialog(this,
                         "You beat the final level " + logic.getCurrentLevel()
                                 + "!\nThanks for playing.",
                         "Level " + logic.getCurrentLevel() + " complete",
                         JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                        null, new Object[] { "Restart level" }, "Restart level");
+                        null, options, options[0]);
+                gameRestart = choice == 1;
             } else {
-                Object[] options = { "Continue to next level", "Restart level" };
+                Object[] options = { "Continue to next level", "Restart level",
+                        "Restart game" };
                 int choice = JOptionPane.showOptionDialog(this,
                         "You cleared level " + logic.getCurrentLevel() + "!\n"
-                                + "Continue to the next level or restart it?",
+                                + "Continue to the next level, restart it, or restart "
+                                + "the whole game from level one?",
                         "Level " + logic.getCurrentLevel() + " complete",
                         JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
                         null, options, options[0]);
                 if (choice == 0) {
                     logic.advanceLevel();
                 }
+                gameRestart = choice == 2;
             }
         } else {
-            Object[] options = { "Restart level" };
-            JOptionPane.showOptionDialog(this,
+            Object[] options = { "Restart level", "Restart game" };
+            int choice = JOptionPane.showOptionDialog(this,
                     "You failed level " + logic.getCurrentLevel() + ".\n"
-                            + "Would you like to restart the level?",
+                            + "Would you like to restart the level or the whole game?",
                     "Level " + logic.getCurrentLevel() + " failed",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
                     null, options, options[0]);
+            gameRestart = choice == 1;
         }
 
-        // Rebuild the world (this also clears the logic's latched outcome).
+        if (gameRestart) {
+            // Restart the whole game: return to level one and reset the per-level
+            // description flags so a fresh run shows the intro screens again.
+            // restartGame() builds the new world itself.
+            logic.restartGame();
+            for (int i = 0; i < descShown.length; i++) {
+                descShown[i] = false;
+            }
+        } else {
+            // Rebuild the world for the current level (this also clears the logic's
+            // latched end-of-level outcome).
+            logic.buildWorld();
+        }
         // Show the description screen only if it has not been shown yet for
         // this level (so replaying after a loss does not re-show it).
-        logic.buildWorld();
         int lvl = logic.getCurrentLevel();
         if (!descShown[lvl - 1]) {
             state = GameState.DESCRIPTION;

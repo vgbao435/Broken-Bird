@@ -1,12 +1,10 @@
 # Game: Faulty Flappy Bird
 
-
 ## Concept
 A turn-based, top-down maze game. The player sneaks through closed mazes
 (walls on all four sides), collecting items while avoiding two very different
 attackers. In the final stage, the player poisons the first attacker to open
 the exit door, then races the unkillable second attacker to reach it first.
-
 
 ## Core Rules
 - The game is turn-based: enemies move only when the player moves.
